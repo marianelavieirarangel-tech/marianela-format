@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { translate, type LanguageCode } from '@/lib/language';
 
 const heroImages = [
-  'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/fashn-export-1789781128500.webp',
+  'https://res.cloudinary.com/f60ym64z/image/upload/f_auto,q_auto/fashn-export-1789782654167',
   'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/ChatGPT%20Image%2026%20sept%202026,%2016_02_51.png',
 ];
 
