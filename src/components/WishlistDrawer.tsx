@@ -3,6 +3,7 @@ import { X, Heart } from 'lucide-react';
 import { formatProductName, type Product } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import type { LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   products: Product[];
@@ -76,7 +77,7 @@ export default function WishlistDrawer({ products, open, wishlist, currency, onC
                 <button key={p.id} onClick={() => onSelect(p)} className="group text-left">
                   <div className="aspect-[3/4] bg-ink-100 overflow-hidden mb-2 relative">
                     <img
-                      src={p.image}
+                      src={optimizeImageUrl(p.image, 560)}
                       alt={formatProductName(p.name)}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       loading="lazy"

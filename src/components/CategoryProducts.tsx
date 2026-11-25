@@ -5,6 +5,7 @@ import { formatProductName, type Product } from '@/data/catalog';
 import { hiddenCategoryNames } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   products: Product[];
@@ -161,7 +162,7 @@ export default function CategoryProducts({
               categoryName === 'Colección 2026' ? (
                 <div className="relative left-1/2 col-span-full min-h-[100svh] w-screen -translate-x-1/2 overflow-hidden bg-ink-900">
                   <img
-                    src="https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/fashn-export-1789762027223.png?auto=format,compress&q=82&w=2400"
+                    src={optimizeImageUrl('https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/fashn-export-1789762027223.png', 1800)}
                     alt="Colección 2026"
                     className="absolute inset-0 h-full w-full object-cover object-[center_top]"
                     loading="eager"
@@ -214,9 +215,11 @@ function ProductCard({
         onClick={() => navigate(`/product/${product.id}`)}
       >
         <img
-          src={displayedImage}
+          src={optimizeImageUrl(displayedImage, 900)}
           alt={formatProductName(product.name)}
           className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-in-out group-hover:scale-[1.02]"
+          loading="lazy"
+          decoding="async"
         />
 
         {hasMultipleImages && (
@@ -301,7 +304,7 @@ function ProductCard({
                 className="h-3.5 w-3.5 border border-[#cfc2b7] bg-cover bg-center transition-transform hover:scale-110"
                 style={{
                   backgroundColor: swatch.hex,
-                  ...(swatch.patternImage ? { backgroundImage: `url("${swatch.patternImage}")` } : {}),
+                  ...(swatch.patternImage ? { backgroundImage: `url("${optimizeImageUrl(swatch.patternImage, 120)}")` } : {}),
                 }}
                 title={swatch.name}
                 aria-label={`Ver ${formatProductName(product.name)} en color ${swatch.name}`}

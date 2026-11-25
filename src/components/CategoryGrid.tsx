@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import { translate, translateLabel, type LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   language?: LanguageCode;
@@ -134,7 +135,7 @@ function CategoryCard({
     >
       <div className="aspect-[4/5] overflow-hidden">
         <img
-          src={category.image}
+          src={optimizeImageUrl(category.image, 640)}
           alt={category.name}
           className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110"
           loading="lazy"

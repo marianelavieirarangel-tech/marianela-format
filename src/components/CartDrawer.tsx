@@ -4,6 +4,7 @@ import type { CartItem } from './QuickAddModal';
 import { localizedProductName } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import type { LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   open: boolean;
@@ -114,7 +115,7 @@ export default function CartDrawer({ open, items, currency, onClose, onUpdateQty
               {items.map((item, i) => (
                 <div key={`${item.product.id}-${item.size}-${item.color}-${i}`} className="flex gap-4 rounded-2xl border border-[#ebe1d7] bg-[#fffdfb] p-3 shadow-[0_8px_24px_rgba(56,35,26,0.04)]">
                   <div className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-100">
-                    <img src={item.product.image} alt={localizedProductName(item.product.name, language)} className="h-full w-full object-cover" />
+                    <img src={optimizeImageUrl(item.product.image, 240)} alt={localizedProductName(item.product.name, language)} className="h-full w-full object-cover" />
                   </div>
                   <div className="flex-1 flex flex-col">
                     <h3 className="font-serif text-lg text-ink-900 leading-tight">{localizedProductName(item.product.name, language)}</h3>

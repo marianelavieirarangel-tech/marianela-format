@@ -4,6 +4,7 @@ import { type Product, hiddenCategoryNames, formatProductName } from '@/data/cat
 import { Plus, Heart } from 'lucide-react';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translate, type LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   language?: LanguageCode;
@@ -130,10 +131,10 @@ function ProductCard({
       {/* Image */}
       <div className="relative mb-4 aspect-[3/4] overflow-hidden rounded-[22px] bg-[#f3eee9]">
         <img
-          src={displayImage}
+          src={optimizeImageUrl(displayImage, 800)}
           alt={formatProductName(product.name)}
           className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-          loading="eager"
+          loading="lazy"
           decoding="async"
         />
 
@@ -204,7 +205,7 @@ function ProductCard({
                 }`}
                 style={{
                   backgroundColor: sw.hex,
-                  ...(sw.patternImage ? { backgroundImage: `url("${sw.patternImage}")` } : {}),
+                  ...(sw.patternImage ? { backgroundImage: `url("${optimizeImageUrl(sw.patternImage, 120)}")` } : {}),
                 }}
                 aria-label={sw.name}
                 title={sw.name}

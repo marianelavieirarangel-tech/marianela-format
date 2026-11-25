@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { translate, type LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 const heroImages = [
   'https://res.cloudinary.com/f60ym64z/image/upload/f_auto,q_auto/fashn-export-1789782654167',
@@ -30,7 +31,7 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
             }`}
           >
             <img
-              src={image}
+              src={optimizeImageUrl(image, 1920)}
               alt=""
               aria-hidden="true"
               className="h-full w-full scale-[1.02] object-cover object-center"

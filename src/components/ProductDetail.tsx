@@ -5,6 +5,7 @@ import { localizedProductName, type Product } from '@/data/catalog';
 import type { CartItem } from '@/components/QuickAddModal';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   product: Product;
@@ -108,11 +109,14 @@ export default function ProductDetail({
                 aria-label={`Ver imagen ${index + 1}`}
               >
                 <img
-                  src={image}
+                  src={optimizeImageUrl(image, 1600)}
                   alt={index === 0 ? displayName : ''}
                   className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.02] ${
                     index === 0 ? 'object-contain object-top' : 'object-cover'
                   }`}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  decoding="async"
                 />
               </button>
             ))}
@@ -175,9 +179,11 @@ export default function ProductDetail({
                       }`}
                       style={{
                         backgroundColor: swatch.hex,
-                        ...((swatch.image ?? swatch.patternImage)
-                          ? { backgroundImage: `url("${swatch.image ?? swatch.patternImage}")` }
-                          : {}),
+                        ...(swatch.image
+                          ? { backgroundImage: `url("${optimizeImageUrl(swatch.image, 240)}")` }
+                          : swatch.patternImage
+                            ? { backgroundImage: `url("${optimizeImageUrl(swatch.patternImage, 240)}")` }
+                            : {}),
                       }}
                       title={swatch.name}
                     />

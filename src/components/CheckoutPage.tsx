@@ -4,6 +4,7 @@ import type { CartItem } from '@/components/QuickAddModal';
 import { formatProductName } from '@/data/catalog';
 import { createShopifyCheckout } from '@/lib/shopify';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
+import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
   items: CartItem[];
@@ -274,7 +275,7 @@ export default function CheckoutPage({ items, currency, onClose, onUpdateQty, on
                 {items.map((item, index) => (
                   <div key={index} className="flex gap-4 mb-6 pb-6 border-b border-ink-100 last:border-0">
                     <img
-                      src={item.product.image}
+                      src={optimizeImageUrl(item.product.image, 360)}
                       alt={formatProductName(item.product.name)}
                       className="w-20 h-20 object-cover bg-ink-50"
                     />

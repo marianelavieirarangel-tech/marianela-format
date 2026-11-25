@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { formatProductName, type Product } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
+import { optimizeImageUrl } from '@/lib/images';
 
 export type CartItem = {
   product: Product;
@@ -65,7 +66,7 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
           {/* Image */}
           <div className="aspect-[3/4] md:aspect-auto md:h-full bg-ink-100 overflow-hidden">
             <img
-              src={product.image}
+              src={optimizeImageUrl(product.image, 900)}
               alt={formatProductName(product.name)}
               className="h-full w-full object-cover"
             />
@@ -100,7 +101,7 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
                     }`}
                     style={{
                       backgroundColor: sw.hex,
-                      ...(sw.patternImage ? { backgroundImage: `url("${sw.patternImage}")` } : {}),
+                      ...(sw.patternImage ? { backgroundImage: `url("${optimizeImageUrl(sw.patternImage, 160)}")` } : {}),
                     }}
                     aria-label={sw.name}
                   />
