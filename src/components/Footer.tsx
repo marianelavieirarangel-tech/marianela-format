@@ -2,6 +2,7 @@ import { footerLinks } from '@/data/catalog';
 import { Instagram, Music2, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { translate, translateLabel, type LanguageCode } from '@/lib/language';
+import NewsletterSignup from './NewsletterSignup';
 
 const footerLinkPaths: Record<string, string> = {
   'Envíos y Devoluciones': '/pages/envios-y-devoluciones',
@@ -31,6 +32,7 @@ const footerBottomLinks = [
 export default function Footer({ language = 'es' }: { language?: LanguageCode }) {
   return (
     <footer className="bg-ink-900 text-sand-100">
+      <NewsletterSignup language={language} />
       {/* Links */}
       <div className="mx-auto max-w-7xl px-6 lg:px-10 py-16 lg:py-20">
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">

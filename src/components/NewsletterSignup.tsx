@@ -1,0 +1,146 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { translateLabel, type LanguageCode } from '@/lib/language';
+
+const copy = {
+  es: {
+    title: 'Suscríbete al boletín',
+    email: 'Correo electrónico',
+    subscribe: 'Suscribirme',
+    submitting: 'Enviando…',
+    consent: 'Al suscribirte, aceptas recibir novedades y promociones por correo.',
+    success: 'Tu suscripción está confirmada.',
+    error: 'No pudimos completar la suscripción. Intenta de nuevo.',
+  },
+  en: {
+    title: 'Join our newsletter',
+    email: 'Email address',
+    subscribe: 'Subscribe',
+    submitting: 'Submitting…',
+    consent: 'By subscribing, you agree to receive news and offers by email.',
+    success: 'Your subscription is confirmed.',
+    error: 'We could not complete your subscription. Please try again.',
+  },
+  pt: {
+    title: 'Assine nossa newsletter',
+    email: 'E-mail',
+    subscribe: 'Assinar',
+    submitting: 'Enviando…',
+    consent: 'Ao assinar, você concorda em receber novidades e ofertas por e-mail.',
+    success: 'Sua inscrição foi confirmada.',
+    error: 'Não foi possível concluir sua inscrição. Tente novamente.',
+  },
+  fr: {
+    title: 'Inscrivez-vous à notre newsletter',
+    email: 'Adresse e-mail',
+    subscribe: 'S’inscrire',
+    submitting: 'Envoi…',
+    consent: 'En vous inscrivant, vous acceptez de recevoir nos nouveautés et offres par e-mail.',
+    success: 'Votre inscription est confirmée.',
+    error: 'Votre inscription a échoué. Veuillez réessayer.',
+  },
+  it: {
+    title: 'Iscriviti alla newsletter',
+    email: 'Indirizzo e-mail',
+    subscribe: 'Iscrivimi',
+    submitting: 'Invio…',
+    consent: 'Iscrivendoti, accetti di ricevere novità e offerte via e-mail.',
+    success: 'La tua iscrizione è confermata.',
+    error: 'Non è stato possibile completare l’iscrizione. Riprova.',
+  },
+  de: {
+    title: 'Newsletter abonnieren',
+    email: 'E-Mail-Adresse',
+    subscribe: 'Abonnieren',
+    submitting: 'Wird gesendet…',
+    consent: 'Mit deiner Anmeldung stimmst du dem Erhalt von Neuigkeiten und Angeboten per E-Mail zu.',
+    success: 'Dein Abonnement ist bestätigt.',
+    error: 'Deine Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+  },
+  nl: {
+    title: 'Schrijf je in voor de nieuwsbrief',
+    email: 'E-mailadres',
+    subscribe: 'Inschrijven',
+    submitting: 'Bezig met verzenden…',
+    consent: 'Door je in te schrijven, ga je akkoord met nieuws en aanbiedingen per e-mail.',
+    success: 'Je inschrijving is bevestigd.',
+    error: 'Je inschrijving kon niet worden voltooid. Probeer het opnieuw.',
+  },
+};
+
+export default function NewsletterSignup({ language }: { language: LanguageCode }) {
+  const text = copy[language];
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status === 'submitting') return;
+
+    setStatus('submitting');
+    try {
+      const response = await fetch('/api/shopify/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), consent: true }),
+      });
+      const result = await response.json();
+      if (!response.ok || result?.subscribed !== true) {
+        setStatus('error');
+        return;
+      }
+      setStatus('success');
+    } catch {
+      setStatus('error');
+    }
+  }
+
+  return (
+    <section id="boletin" aria-labelledby="newsletter-heading" className="border-b border-ink-700">
+      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-10 sm:flex-row sm:items-start sm:justify-between lg:px-10">
+        <h2 id="newsletter-heading" className="font-serif text-3xl font-light text-sand-50">
+          {text.title}
+        </h2>
+        <div className="w-full sm:max-w-md">
+          {status === 'success' ? (
+            <p role="status" className="text-sm text-sand-50">{text.success}</p>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <label htmlFor="newsletter-email" className="sr-only">{text.email}</label>
+              <div className="flex flex-col gap-2 min-[360px]:flex-row">
+                <input
+                  id="newsletter-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  value={email}
+                  disabled={status === 'submitting'}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder={text.email}
+                  aria-describedby="newsletter-consent"
+                  className="min-w-0 flex-1 border border-ink-600 bg-transparent px-3 py-3 text-base text-sand-50 placeholder:text-ink-400 focus:border-sand-100 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={status === 'submitting'}
+                  className="bg-sand-50 px-4 py-3 text-xs uppercase tracking-widest text-ink-900 hover:bg-sand-200 disabled:opacity-60"
+                >
+                  {status === 'submitting' ? text.submitting : text.subscribe}
+                </button>
+              </div>
+              <p id="newsletter-consent" className="mt-3 text-xs leading-relaxed text-sand-200">
+                {text.consent}{' '}
+                <Link to="/policies/privacy-policy" className="underline underline-offset-2">
+                  {translateLabel(language, 'Política de Privacidad')}
+                </Link>
+              </p>
+              {status === 'error' && <p role="alert" className="mt-3 text-sm text-blush-200">{text.error}</p>}
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
