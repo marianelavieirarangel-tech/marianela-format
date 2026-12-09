@@ -22,38 +22,38 @@ export const categories = [
     name: 'Bikini',
     tagline: 'Texturas y cortes que destacan',
     description: 'Bikinis modernos con detalles seductores y un ajuste perfecto.',
-    image: 'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/624891291_18132350635501972_9192086767551926491_n.jpg',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/fashn-export-1785917768345.png?v=1786819244',
   },
   {
     name: 'Traje de Baño',
     tagline: 'Línea sofisticada',
     description: 'Trajes de baño de una pieza con silueta elegante y comodidad total.',
-    image: 'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/thenewblack-9a060b15-fcb1-4c73-9f7d-291158a5d4ce.jpg',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/fashn-export-1786843290734.webp?v=1786843340',
   },
   {
     name: 'Tankini',
     tagline: 'Equilibrio entre estilo y libertad',
     description: 'Tankinis de corte refinado para una presencia ligera y femenina.',
-    image: 'https://6a8377665cc6de03eb430013.imgix.net/sandbox/W69982s.webp?auto=format&q=80&w=1200&fit=max',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/W69982s.webp?v=1786844011',
   },
   {
     name: 'Trikini',
     tagline: 'Un detalle audaz',
     description: 'Trikinis con proporciones exactas y un aire contemporáneo.',
-    image: 'https://6a8377665cc6de03eb430013.imgix.net/sandbox/Trikini_leopardo.webp?auto=format&q=80&w=1200&fit=max',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/Trikini_leopardo.webp?v=1786845143',
   },
   {
     name: 'Fuera del Agua',
     tagline: 'Estilo en cada paso',
     description: 'Piezas para llevar la misma esencia de lujo fuera del agua.',
-    image: 'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/thenewblack-52def637-91cd-4ca5-b9d0-2a39795b68db.jpg',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/dff7a81aac6f03af918f5d4b4cc15bda_1.jpg?v=1786989767',
   },
 
   {
     name: 'Accesorios',
     tagline: 'Los detalles finales',
     description: 'Accesorios para completar y elevar cada look playero.',
-    image: 'https://6a8377665cc6de03eb430013.imgix.net/sandbox/coconut-ave-la-mer-bucket-hat-model_533x.webp?auto=format&q=80&w=1200&fit=max',
+    image: 'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/coconut-ave-la-mer-bucket-hat-model_533x_86b599ba-bf5b-4283-a92c-f2b9d2439171.webp?v=1786989944',
   },
 
 ];
