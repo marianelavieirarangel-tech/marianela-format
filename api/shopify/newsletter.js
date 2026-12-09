@@ -1,4 +1,5 @@
 import { setSecurityHeaders } from '../_lib/security.js';
+import { issueWelcomeDiscount, welcomeDiscountFields } from '../_lib/newsletter-discount.js';
 
 const SHOP_DOMAIN = String(process.env.SHOPIFY_STORE_DOMAIN || '')
   .trim().toLowerCase()
@@ -18,7 +19,7 @@ const EMAIL_CONSENT = {
   marketingOptInLevel: 'SINGLE_OPT_IN',
 };
 
-const customerFields = 'id tags defaultEmailAddress { marketingState }';
+const customerFields = `id tags defaultEmailAddress { marketingState } ${welcomeDiscountFields}`;
 const findCustomerQuery = `query FindNewsletterCustomer($identifier: CustomerIdentifierInput!) {
   customerByIdentifier(identifier: $identifier) { ${customerFields} }
 }`;
@@ -136,9 +137,12 @@ async function subscribeCustomer(email) {
   }
 
   if (!customer.tags.includes(NEWSLETTER_TAG)) {
+    const code = await issueWelcomeDiscount(shopifyRequest, customer);
+    // Shopify Flow sends the welcome email when NEWSLETTER_TAG is added.
+    // Include the code in the same change, after Shopify has confirmed it.
     const { tagsAdd } = await shopifyRequest(addTagMutation, {
       id: customer.id,
-      tags: [NEWSLETTER_TAG],
+      tags: code ? [NEWSLETTER_TAG, code] : [NEWSLETTER_TAG],
     });
     if (!tagsAdd?.node?.id || tagsAdd.userErrors.length) {
       throw new Error('Shopify could not add the newsletter tag.');

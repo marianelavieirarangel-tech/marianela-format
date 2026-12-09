@@ -5,6 +5,7 @@ import { translateLabel, type LanguageCode } from '@/lib/language';
 const copy = {
   es: {
     title: 'Suscríbete al boletín',
+    offer: 'Obtén un 10 % de descuento en tu primera compra al suscribirte.',
     email: 'Correo electrónico',
     subscribe: 'Suscribirme',
     submitting: 'Enviando…',
@@ -14,6 +15,7 @@ const copy = {
   },
   en: {
     title: 'Join our newsletter',
+    offer: 'Subscribe to get 10% off your first purchase.',
     email: 'Email address',
     subscribe: 'Subscribe',
     submitting: 'Submitting…',
@@ -23,6 +25,7 @@ const copy = {
   },
   pt: {
     title: 'Assine nossa newsletter',
+    offer: 'Assine e ganhe 10% de desconto na sua primeira compra.',
     email: 'E-mail',
     subscribe: 'Assinar',
     submitting: 'Enviando…',
@@ -32,6 +35,7 @@ const copy = {
   },
   fr: {
     title: 'Inscrivez-vous à notre newsletter',
+    offer: 'Inscrivez-vous pour profiter de 10 % de réduction sur votre premier achat.',
     email: 'Adresse e-mail',
     subscribe: 'S’inscrire',
     submitting: 'Envoi…',
@@ -41,6 +45,7 @@ const copy = {
   },
   it: {
     title: 'Iscriviti alla newsletter',
+    offer: 'Iscriviti per ottenere il 10% di sconto sul tuo primo acquisto.',
     email: 'Indirizzo e-mail',
     subscribe: 'Iscrivimi',
     submitting: 'Invio…',
@@ -50,6 +55,7 @@ const copy = {
   },
   de: {
     title: 'Newsletter abonnieren',
+    offer: 'Melde dich an und erhalte 10 % Rabatt auf deinen ersten Einkauf.',
     email: 'E-Mail-Adresse',
     subscribe: 'Abonnieren',
     submitting: 'Wird gesendet…',
@@ -59,6 +65,7 @@ const copy = {
   },
   nl: {
     title: 'Schrijf je in voor de nieuwsbrief',
+    offer: 'Schrijf je in en krijg 10% korting op je eerste aankoop.',
     email: 'E-mailadres',
     subscribe: 'Inschrijven',
     submitting: 'Bezig met verzenden…',
@@ -121,9 +128,12 @@ export default function NewsletterSignup({
         ? 'flex flex-col gap-5 px-6 pb-8 pt-10 sm:p-10'
         : 'mx-auto flex max-w-7xl flex-col gap-5 px-6 py-10 sm:flex-row sm:items-start sm:justify-between lg:px-10'}
       >
-        <h2 id={headingId} className="font-serif text-3xl font-light text-sand-50">
-          {text.title}
-        </h2>
+        <div>
+          <h2 id={headingId} className="font-serif text-3xl font-light text-sand-50">
+            {text.title}
+          </h2>
+          {!subscribed && <p className="mt-2 text-sm leading-relaxed text-sand-200">{text.offer}</p>}
+        </div>
         <div className="w-full sm:max-w-md">
           {subscribed ? (
             <p role="status" className="text-sm text-sand-50">{text.success}</p>
