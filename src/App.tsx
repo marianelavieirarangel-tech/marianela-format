@@ -9,6 +9,7 @@ import CategoryProducts from '@/components/CategoryProducts';
 import ProductDetail from '@/components/ProductDetail';
 import CheckoutPage from '@/components/CheckoutPage';
 import Footer from '@/components/Footer';
+import NewsletterPopup from '@/components/NewsletterPopup';
 import QuickAddModal, { type CartItem } from '@/components/QuickAddModal';
 import CartDrawer from '@/components/CartDrawer';
 import SearchOverlay from '@/components/SearchOverlay';
@@ -18,6 +19,7 @@ import CookiePreferences from '@/components/CookiePreferences';
 import GroupTripsPage from '@/components/GroupTripsPage';
 import type { Product } from '@/data/catalog';
 import { categorySlugs, navLinks, womenSubcategories, hiddenCategoryNames } from '@/data/catalog';
+import { newsletterSubscribed, rememberNewsletterSubscription } from '@/lib/newsletter';
 import { type CurrencyCode } from '@/lib/currency';
 import { type LanguageCode, languageOptions } from '@/lib/language';
 import { createShopifyCheckout, fetchShopifyProducts, isShopifyEnabled } from '@/lib/shopify';
@@ -91,6 +93,7 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [subscribed, setSubscribed] = useState(newsletterSubscribed);
   const [searchOpen, setSearchOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>(readStoredCart);
@@ -279,6 +282,14 @@ export default function App() {
     );
   }
 
+  const newsletter = {
+    subscribed,
+    onSubscribed: () => {
+      setSubscribed(true);
+      rememberNewsletterSubscription();
+    },
+  };
+
   const homeContent = (
     <>
       {catalogError && (
@@ -346,7 +357,12 @@ export default function App() {
         </div>
       </main>
 
-      <Footer language={language} />
+      <Footer language={language} newsletter={newsletter} />
+      <NewsletterPopup
+        language={language}
+        enabled={location.pathname === '/' && !checkoutOpen && !cartOpen && !searchOpen && !wishlistOpen && !quickAddProduct}
+        {...newsletter}
+      />
 
       {/* Overlays */}
       <QuickAddModal

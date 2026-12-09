@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { translateLabel, type LanguageCode } from '@/lib/language';
 
@@ -68,10 +68,25 @@ const copy = {
   },
 };
 
-export default function NewsletterSignup({ language }: { language: LanguageCode }) {
+export type NewsletterSignupProps = {
+  language: LanguageCode;
+  subscribed: boolean;
+  onSubscribed: () => void;
+};
+
+export default function NewsletterSignup({
+  language,
+  subscribed,
+  onSubscribed,
+  popupHeadingId,
+}: NewsletterSignupProps & { popupHeadingId?: string }) {
   const text = copy[language];
+  const fieldId = useId();
+  const headingId = popupHeadingId || `${fieldId}-heading`;
+  const consentId = `${fieldId}-consent`;
+  const isPopup = Boolean(popupHeadingId);
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'error'>('idle');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,27 +104,35 @@ export default function NewsletterSignup({ language }: { language: LanguageCode 
         setStatus('error');
         return;
       }
-      setStatus('success');
+      setStatus('idle');
+      onSubscribed();
     } catch {
       setStatus('error');
     }
   }
 
   return (
-    <section id="boletin" aria-labelledby="newsletter-heading" className="border-b border-ink-700">
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-10 sm:flex-row sm:items-start sm:justify-between lg:px-10">
-        <h2 id="newsletter-heading" className="font-serif text-3xl font-light text-sand-50">
+    <section
+      id={isPopup ? undefined : 'boletin'}
+      aria-labelledby={headingId}
+      className={isPopup ? 'w-full' : 'border-b border-ink-700'}
+    >
+      <div className={isPopup
+        ? 'flex flex-col gap-5 px-6 pb-8 pt-10 sm:p-10'
+        : 'mx-auto flex max-w-7xl flex-col gap-5 px-6 py-10 sm:flex-row sm:items-start sm:justify-between lg:px-10'}
+      >
+        <h2 id={headingId} className="font-serif text-3xl font-light text-sand-50">
           {text.title}
         </h2>
         <div className="w-full sm:max-w-md">
-          {status === 'success' ? (
+          {subscribed ? (
             <p role="status" className="text-sm text-sand-50">{text.success}</p>
           ) : (
             <form onSubmit={handleSubmit}>
-              <label htmlFor="newsletter-email" className="sr-only">{text.email}</label>
+              <label htmlFor={fieldId} className="sr-only">{text.email}</label>
               <div className="flex flex-col gap-2 min-[360px]:flex-row">
                 <input
-                  id="newsletter-email"
+                  id={fieldId}
                   name="email"
                   type="email"
                   autoComplete="email"
@@ -119,7 +142,7 @@ export default function NewsletterSignup({ language }: { language: LanguageCode 
                   disabled={status === 'submitting'}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder={text.email}
-                  aria-describedby="newsletter-consent"
+                  aria-describedby={consentId}
                   className="min-w-0 flex-1 border border-ink-600 bg-transparent px-3 py-3 text-base text-sand-50 placeholder:text-ink-400 focus:border-sand-100 focus:outline-none"
                 />
                 <button
@@ -130,7 +153,7 @@ export default function NewsletterSignup({ language }: { language: LanguageCode 
                   {status === 'submitting' ? text.submitting : text.subscribe}
                 </button>
               </div>
-              <p id="newsletter-consent" className="mt-3 text-xs leading-relaxed text-sand-200">
+              <p id={consentId} className="mt-3 text-xs leading-relaxed text-sand-200">
                 {text.consent}{' '}
                 <Link to="/policies/privacy-policy" className="underline underline-offset-2">
                   {translateLabel(language, 'Política de Privacidad')}
