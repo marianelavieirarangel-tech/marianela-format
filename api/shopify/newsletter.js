@@ -1,10 +1,17 @@
 import { setSecurityHeaders } from '../_lib/security.js';
 
 const SHOP_DOMAIN = String(process.env.SHOPIFY_STORE_DOMAIN || '')
-  .trim()
+  .trim().toLowerCase()
   .replace(/^https?:\/\//, '')
-  .replace(/\/$/, '');
-const ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_TOKEN;
+  .replace(/\/+$/, '');
+const ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_TOKEN?.trim();
+const CLIENT_ID = process.env.SHOPIFY_NEWSLETTER_CLIENT_ID?.trim();
+const CLIENT_SECRET = process.env.SHOPIFY_NEWSLETTER_CLIENT_SECRET?.trim();
+const useClientCredentials = Boolean(CLIENT_ID && CLIENT_SECRET);
+const shopDomainIsValid = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(SHOP_DOMAIN);
+
+let cachedToken;
+let tokenRequest;
 const NEWSLETTER_TAG = 'newsletter-web';
 const EMAIL_CONSENT = {
   marketingState: 'SUBSCRIBED',
@@ -43,17 +50,51 @@ function getIp(req) {
   return String(forwarded || req.socket?.remoteAddress || '').split(',')[0].trim();
 }
 
+async function fetchAdminToken() {
+  const response = await fetch(`https://${SHOP_DOMAIN}/admin/oauth/access_token`, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    throw new Error(`Shopify Admin token exchange returned HTTP ${response.status}.`);
+  }
+  const { access_token, expires_in } = await response.json();
+  if (typeof access_token !== 'string' || !access_token || !Number.isFinite(expires_in) || expires_in <= 0) {
+    throw new Error('Shopify did not return a valid Admin access token.');
+  }
+  cachedToken = { value: access_token, expiresAt: Date.now() + expires_in * 1000 };
+  return cachedToken.value;
+}
+
+async function getAdminToken() {
+  if (!useClientCredentials) return ADMIN_TOKEN;
+  // Shopify client-credentials tokens expire. Share refreshes between requests on this instance.
+  if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) return cachedToken.value;
+  tokenRequest ??= fetchAdminToken().finally(() => { tokenRequest = undefined; });
+  return tokenRequest;
+}
+
 async function shopifyRequest(query, variables) {
+  const adminToken = await getAdminToken();
   const response = await fetch(`https://${SHOP_DOMAIN}/admin/api/2026-10/graphql.json`, {
     method: 'POST',
+    redirect: 'error',
     headers: {
       'Content-Type': 'application/json',
-      'X-Shopify-Access-Token': ADMIN_TOKEN,
+      'X-Shopify-Access-Token': adminToken,
     },
     body: JSON.stringify({ query, variables }),
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) {
+    if (response.status === 401 && cachedToken?.value === adminToken) cachedToken = undefined;
     throw new Error(`Shopify Admin API returned HTTP ${response.status}.`);
   }
   const result = await response.json();
@@ -122,8 +163,8 @@ export default async function handler(req, res) {
   if (consent !== true) {
     return res.status(400).json({ error: 'Confirma que deseas recibir el boletín por correo.' });
   }
-  if (!SHOP_DOMAIN || !ADMIN_TOKEN) {
-    console.error('Newsletter Shopify Admin API configuration is missing.');
+  if (!shopDomainIsValid || (!useClientCredentials && !ADMIN_TOKEN)) {
+    console.error('The newsletter needs a .myshopify.com shop domain and a Shopify Admin credential.');
     return res.status(503).json({ error: 'El boletín no está disponible en este momento.' });
   }
 
