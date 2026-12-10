@@ -1,5 +1,20 @@
 export type Product = {
   id: string;
+  handle?: string;
+  updatedAt?: string;
+  seo?: { title?: string | null; description?: string | null };
+  availableForSale?: boolean;
+  imageAlt?: Record<string, string>;
+  variants?: {
+    id: string;
+    sku?: string | null;
+    available: boolean;
+    price: number;
+    currency: string;
+    size?: string;
+    color?: string;
+    image?: string;
+  }[];
   name: string;
   category: 'Bikini' | 'Traje de Baño' | 'Tankini' | 'Trikini' | 'Kids' | 'Fuera del Agua' | 'Accesorios';
   price: number;

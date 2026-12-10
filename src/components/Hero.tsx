@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { translate, type LanguageCode } from '@/lib/language';
-import { optimizeImageUrl } from '@/lib/images';
+import { optimizeImageUrl, responsiveImage } from '@/lib/images';
 
 const heroImages = [
   'https://res.cloudinary.com/f60ym64z/image/upload/f_auto,q_auto/fashn-export-1789782654167',
-  'https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/ChatGPT%20Image%2026%20sept%202026,%2016_02_51.png',
+  'https://cdn.shopify.com/s/files/1/0785/3808/0434/collections/fashn-export-1786843290734.webp?v=1786843340',
 ];
 
 export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
   const [activeHeroImage, setActiveHeroImage] = useState(0);
+  const [secondImageRequested, setSecondImageRequested] = useState(false);
 
   useEffect(() => {
+    const preload = window.setTimeout(() => setSecondImageRequested(true), 5000);
     const interval = window.setInterval(() => {
       setActiveHeroImage((current) => (current + 1) % heroImages.length);
     }, 7000);
 
-    return () => window.clearInterval(interval);
+    return () => { window.clearTimeout(preload); window.clearInterval(interval); };
   }, []);
 
   return (
@@ -30,8 +32,10 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
               activeHeroImage === index ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <img
-              src={optimizeImageUrl(image, 1920)}
+            {(index === 0 || secondImageRequested) && <img
+              src={optimizeImageUrl(image, 1280)}
+              srcSet={responsiveImage(image, [480, 768, 1024, 1280, 1920])}
+              sizes="100vw"
               alt=""
               aria-hidden="true"
               className="h-full w-full scale-[1.02] object-cover object-center"
@@ -39,7 +43,7 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
               fetchPriority={index === 0 ? 'high' : 'auto'}
               decoding="async"
               style={{ objectPosition: 'center 18%' }}
-            />
+            />}
             <div className={`absolute inset-0 bg-gradient-to-r ${
               index === 0
                 ? 'from-ink-900/70 via-ink-900/30 to-transparent'

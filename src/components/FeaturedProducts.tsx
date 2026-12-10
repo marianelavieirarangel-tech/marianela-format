@@ -1,5 +1,7 @@
+import { analyticItem, track } from '@/lib/analytics';
+import { productPath } from '@/lib/seo';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { type Product, hiddenCategoryNames, formatProductName } from '@/data/catalog';
 import { Plus, Heart } from 'lucide-react';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
@@ -111,7 +113,11 @@ function ProductCard({
   const navigate = useNavigate();
   const [activeSwatch, setActiveSwatch] = useState(0);
   const badgeText = getProductBadge(product);
-  const goToProduct = () => navigate(`/product/${product.id}`);
+  const selectProduct = () => track('select_item', { item_list_id: '/', items: [analyticItem(product)] });
+  const goToProduct = () => {
+    selectProduct();
+    navigate(productPath(product));
+  };
   const activeColor = product.swatches[activeSwatch];
   const displayImage = activeColor?.image || product.images?.[activeSwatch] || product.image;
 
@@ -121,7 +127,7 @@ function ProductCard({
       tabIndex={0}
       onClick={goToProduct}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           goToProduct();
         }
@@ -188,7 +194,7 @@ function ProductCard({
       <div className="px-1">
         <p className="mb-1.5 text-[10px] uppercase tracking-[0.22em] text-[#8f7e76]">{product.category}</p>
         <h3 className="mb-2 font-serif text-xl font-normal leading-tight text-[#1b1714] transition-colors group-hover:text-[#ba826b]">
-          {formatProductName(product.name)}
+          <Link to={productPath(product)} onClick={(event) => { event.stopPropagation(); selectProduct(); }}>{formatProductName(product.name)}</Link>
         </h3>
 
         {product.swatches.length > 0 && (

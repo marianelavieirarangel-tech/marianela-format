@@ -1,0 +1,90 @@
+import { renderToString } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom/server';
+import App from '@/App';
+import { formatProductName, hiddenCategoryNames } from '@/data/catalog';
+import { mapShopifyCatalog, type ShopifyCatalogResponse } from '@/lib/shopify';
+import { getPage, siteOrigin, sitemapPages, storeName, variantPath, type PageMeta } from '@/lib/seo';
+import { structuredData } from '@/lib/structured-data';
+
+const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[character]!));
+
+const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+function metaTags(page: PageMeta) {
+  const tags = [
+    ['name', 'description', page.description],
+    ['name', 'robots', page.index ? 'index, follow' : 'noindex, follow'],
+    ['property', 'og:site_name', storeName],
+    ['property', 'og:locale', 'es_PE'],
+    ['property', 'og:type', page.product ? 'product' : 'website'],
+    ['property', 'og:title', page.title],
+    ['property', 'og:description', page.description],
+    ['property', 'og:url', siteOrigin + page.path],
+    ['property', 'og:image', page.image],
+    ['property', 'og:image:alt', page.imageAlt],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:title', page.title],
+    ['name', 'twitter:description', page.description],
+    ['name', 'twitter:image', page.image],
+  ];
+  return [
+    `<title>${html(page.title)}</title>`,
+    `<link rel="canonical" href="${html(siteOrigin + page.path)}">`,
+    ...tags.map(([key, name, value]) => `<meta ${key}="${name}" content="${html(value)}">`),
+    ...(page.index ? [`<script type="application/ld+json" id="structured-data">${safeJson(structuredData(page))}</script>`] : []),
+  ].join('\n');
+}
+
+export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse, template: string) {
+  const products = mapShopifyCatalog(catalog).filter((product) => !hiddenCategoryNames.has(product.category));
+  if (request.pathname === '/sitemap.xml') {
+    const entries = sitemapPages(products).map(({ path, lastmod }) =>
+      `<url><loc>${html(siteOrigin + path)}</loc>${lastmod ? `<lastmod>${html(lastmod)}</lastmod>` : ''}</url>`);
+    return { status: 200, contentType: 'application/xml; charset=utf-8', body: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join('')}</urlset>` };
+  }
+  if (request.pathname === '/merchant-feed.xml') {
+    const entries = products.flatMap((product) => (product.variants ?? []).filter((variant) => variant.currency === 'PEN' && Number.isFinite(variant.price)).map((variant) => {
+      const fields = {
+        id: variant.id.split('/').pop(),
+        item_group_id: (product.variants?.length ?? 0) > 1 ? product.id : undefined,
+        title: [formatProductName(product.name), variant.color, variant.size].filter(Boolean).join(' · ').slice(0, 150),
+        description: product.description.slice(0, 5000),
+        link: siteOrigin + variantPath(product, variant.id),
+        image_link: variant.image || product.image,
+        price: `${variant.price.toFixed(2)} PEN`,
+        availability: variant.available ? 'in_stock' : 'out_of_stock',
+        brand: storeName,
+        condition: 'new',
+        identifier_exists: 'no',
+        product_type: product.category,
+        size: variant.size,
+        color: variant.color,
+      };
+      const tags = Object.entries(fields).flatMap(([name, value]) => value ? [`<g:${name}>${html(value)}</g:${name}>`] : []);
+      const additional = (product.images ?? []).filter((image) => image !== fields.image_link).slice(0, 10)
+        .map((image) => `<g:additional_image_link>${html(image)}</g:additional_image_link>`);
+      return `<item>${tags.join('')}${additional.join('')}</item>`;
+    }));
+    return { status: 200, contentType: 'application/xml; charset=utf-8', body: `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>${storeName}</title><link>${siteOrigin}</link><description>Catálogo publicado de Marianela Vieira</description>${entries.join('')}</channel></rss>` };
+  }
+
+  const page = getPage(request.pathname, products);
+  if (page.status === 200 && request.pathname !== page.path) {
+    return { status: 308, location: page.path + request.search, body: '' };
+  }
+  const content = renderToString(
+    <StaticRouter location={request.pathname + request.search}>
+      <App initialProducts={products} />
+    </StaticRouter>,
+  );
+  return {
+    status: page.status,
+    contentType: 'text/html; charset=utf-8',
+    body: template
+      .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page))
+      .replace('<body>', () => `<body data-server-path="${html(page.path)}">`)
+      .replace('<div id="root"></div>', () => `<div id="root">${content}</div><script type="application/json" id="initial-catalog">${safeJson(products)}</script>`),
+  };
+}

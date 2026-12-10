@@ -5,16 +5,21 @@ import { localizedProductName, type Product } from '@/data/catalog';
 import type { CartItem } from '@/components/QuickAddModal';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
-import { optimizeImageUrl } from '@/lib/images';
+import { optimizeImageUrl, responsiveImage } from '@/lib/images';
+
+import { productCategoryPath, productPath } from '@/lib/seo';
+import { selectVariant } from '@/lib/variants';
 
 type Props = {
   product: Product;
+  related: Product[];
   currency: CurrencyCode;
   onAddToCart: (item: CartItem) => void;
   isWishlisted: boolean;
   onToggleWishlist: (productId: string) => void;
   language: LanguageCode;
   initialColor?: string;
+  initialVariant?: string;
 };
 
 const displaySizes = ['XS', 'S', 'M', 'L', 'XL'] as const;
@@ -36,38 +41,46 @@ function getAvailableSizes(product: Product) {
 
 export default function ProductDetail({
   product,
+  related,
   currency,
   onAddToCart,
   isWishlisted,
   onToggleWishlist,
   language,
   initialColor,
+  initialVariant,
 }: Props) {
-  const [selectedSize, setSelectedSize] = useState<string>('');
+  const requestedVariant = initialVariant ? product.variants?.find((variant) => variant.id.split('/').pop() === initialVariant) : undefined;
+  const initialSwatch = product.swatches.find((swatch) => swatch.name === (requestedVariant?.color ?? initialColor)) ?? product.swatches[0];
+  const [selectedSize, setSelectedSize] = useState(requestedVariant?.size ?? '');
   const [sizeError, setSizeError] = useState(false);
-  const initialSwatch = product.swatches.find((swatch) => swatch.name === initialColor) ?? product.swatches[0];
-  const [selectedColor, setSelectedColor] = useState<string>(initialSwatch?.name || '');
+  const [selectedColor, setSelectedColor] = useState(initialSwatch?.name || '');
   const [showAllColors, setShowAllColors] = useState(false);
-  const [openInfo, setOpenInfo] = useState<'description' | 'material' | 'care' | null>(null);
-  const sizes = displaySizes;
-  const availableSizes = getAvailableSizes(product);
+  const [openInfo, setOpenInfo] = useState<'description' | 'material' | 'care' | null>('description');
+  const baseSizes = getAvailableSizes(product);
+  const knownSizes = product.variants?.some((variant) => variant.size);
+  const sizes = knownSizes ? [...new Set(product.variants!.flatMap((variant) => variant.size ? [variant.size] : []))] : displaySizes;
+  const availableSizes = knownSizes ? new Set(sizes.filter((size) => selectVariant(product, size, selectedColor))) : baseSizes;
+  const activeVariant = selectVariant(product, selectedSize, selectedColor);
+  const requiresSize = knownSizes || !product.variants?.length;
+  const requestedSelection = requestedVariant && (requestedVariant.color ?? '') === selectedColor &&
+    (requestedVariant.size ?? '') === selectedSize;
+  const available = activeVariant?.available ?? (requestedSelection ? requestedVariant.available : product.availableForSale);
   const gallery = product.images?.length ? product.images : [product.image];
-  const [selectedImage, setSelectedImage] = useState(gallery[0]);
+  const [selectedImage, setSelectedImage] = useState(requestedVariant?.image ?? (initialColor ? initialSwatch?.image : undefined) ?? gallery[0]);
   const displayName = localizedProductName(product.name, language);
   const galleryImages = [
     selectedImage,
     ...gallery.filter((image) => image !== selectedImage),
   ];
   useEffect(() => {
-    setSelectedImage(product.images?.length ? product.images[0] : product.image);
-    const selectedSwatch = product.swatches.find((swatch) => swatch.name === initialColor) ?? product.swatches[0];
-    setSelectedColor(selectedSwatch?.name || '');
-    if (initialColor && selectedSwatch?.image) setSelectedImage(selectedSwatch.image);
+    setSelectedImage(requestedVariant?.image ?? (initialColor ? initialSwatch?.image : undefined) ?? product.images?.[0] ?? product.image);
+    setSelectedColor(initialSwatch?.name || '');
     setShowAllColors(false);
-    setOpenInfo(null);
-    setSelectedSize('');
+    setOpenInfo('description');
+    setSelectedSize(requestedVariant?.size ?? '');
     setSizeError(false);
-  }, [initialColor, product]);
+  }, [initialColor, initialSwatch, product, requestedVariant]);
 
   const handleSelectColor = (swatch: Product['swatches'][number]) => {
     setSelectedColor(swatch.name);
@@ -75,7 +88,7 @@ export default function ProductDetail({
   };
 
   const handleAddToCart = () => {
-    if (!selectedSize) {
+    if ((requiresSize && !selectedSize) || (product.variants?.length && !activeVariant)) {
       setSizeError(true);
       return;
     }
@@ -109,8 +122,10 @@ export default function ProductDetail({
                 aria-label={`Ver imagen ${index + 1}`}
               >
                 <img
-                  src={optimizeImageUrl(image, 1600)}
-                  alt={index === 0 ? displayName : ''}
+                  src={optimizeImageUrl(image, 960)}
+                  srcSet={responsiveImage(image, [360, 540, 800, 1200, 1600])}
+                  sizes={index === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'}
+                  alt={product.imageAlt?.[image] || (index === 0 ? displayName : `${displayName}, vista ${index + 1}`)}
                   className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.02] ${
                     index === 0 ? 'object-contain object-top' : 'object-cover'
                   }`}
@@ -138,7 +153,7 @@ export default function ProductDetail({
 
             <div className="mb-6 flex items-center gap-3 pb-4">
               <span className="font-numeric text-2xl font-medium text-[#1b1714]">
-                {formatPrice(product.price, currency)}
+                {formatPrice(activeVariant?.price ?? (requestedSelection ? requestedVariant.price : product.price), currency)}
               </span>
               {product.originalPrice && (
                 <span className="font-numeric text-base font-medium text-[#8f7e76] line-through">
@@ -202,7 +217,7 @@ export default function ProductDetail({
               </div>
             )}
 
-            <div className="mb-7">
+            {requiresSize && <div className="mb-7">
               <div className="mb-4 flex items-baseline justify-between gap-4">
                 <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#1b1714]">{translateLabel(language, 'Talla')}</p>
                 <Link
@@ -245,14 +260,16 @@ export default function ProductDetail({
                 ))}
               </div>
               {sizeError && (
-                <p className="mt-3 text-sm font-light text-[#b46b5d]">Elige una talla para continuar.</p>
+                <p className="mt-3 text-sm font-light text-[#b46b5d]">Elige una talla y color disponibles.</p>
               )}
-            </div>
+            </div>}
 
+            {product.availableForSale !== undefined && <p className="mb-3 text-sm text-ink-700">{available ? 'Disponible' : 'Agotado'}</p>}
             <div className="mb-6">
               <button
                 type="button"
                 onClick={handleAddToCart}
+                disabled={product.availableForSale === false}
                 className="w-full bg-[#1b1714] py-4 text-sm font-medium uppercase tracking-[0.22em] text-[#f8f3ef] transition-all hover:bg-[#ba826b] hover:shadow-[0_14px_28px_rgba(186,130,107,0.28)]"
               >
                 {translateLabel(language, 'Agregar al carrito')}
@@ -286,6 +303,19 @@ export default function ProductDetail({
                 );
               })}
             </div>
+
+            <div className="flex flex-wrap gap-4 text-sm">
+              <Link to={productCategoryPath(product)} className="underline underline-offset-4">Ver más de {product.category}</Link>
+              <Link to="/policies/envios-y-devoluciones" className="underline underline-offset-4">Envíos en el Perú</Link>
+            </div>
+            {related.length > 0 && (
+              <section className="mt-8 border-t border-ink-200 pt-5">
+                <h2 className="mb-3 font-serif text-xl">También te puede interesar</h2>
+                <ul className="space-y-2 text-sm">
+                  {related.map((item) => <li key={item.id}><Link to={productPath(item)} className="underline underline-offset-4">{item.name}</Link></li>)}
+                </ul>
+              </section>
+            )}
 
           </div>
         </div>

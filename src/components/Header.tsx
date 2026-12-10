@@ -1,7 +1,7 @@
 import { Search, Heart, ShoppingBag, Menu, X, User, ChevronDown, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { categorySlugs, navLinks, womenMenuSubcategories } from '@/data/catalog';
+import { categorySlugs, womenMenuSubcategories } from '@/data/catalog';
 import { currencyOptions, type CurrencyCode } from '@/lib/currency';
 import { languageOptions, languageNames, languageShortCodes, translate, translateLabel, type LanguageCode } from '@/lib/language';
 import { getShopifyAccountLoginUrl } from '@/lib/shopify';

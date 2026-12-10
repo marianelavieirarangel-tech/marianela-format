@@ -36,3 +36,7 @@ export function optimizeImageUrl(source: string, width: number) {
     return source;
   }
 }
+
+export function responsiveImage(source: string, widths: number[]) {
+  return widths.map((width) => `${optimizeImageUrl(source, width)} ${width}w`).join(', ');
+}

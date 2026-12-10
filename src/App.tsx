@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef } from 'react';
-import { Routes, Route, useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Routes, Route, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import CategoryGrid from '@/components/CategoryGrid';
@@ -11,47 +11,29 @@ import CheckoutPage from '@/components/CheckoutPage';
 import Footer from '@/components/Footer';
 import NewsletterPopup from '@/components/NewsletterPopup';
 import QuickAddModal, { type CartItem } from '@/components/QuickAddModal';
-import CartDrawer from '@/components/CartDrawer';
-import SearchOverlay from '@/components/SearchOverlay';
-import WishlistDrawer from '@/components/WishlistDrawer';
 import InfoPage from '@/components/InfoPage';
-import CookiePreferences from '@/components/CookiePreferences';
 import GroupTripsPage from '@/components/GroupTripsPage';
+import CookiePreferences from '@/components/CookiePreferences';
 import type { Product } from '@/data/catalog';
-import { categorySlugs, navLinks, womenSubcategories, hiddenCategoryNames } from '@/data/catalog';
+import { hiddenCategoryNames } from '@/data/catalog';
 import { newsletterSubscribed, rememberNewsletterSubscription } from '@/lib/newsletter';
 import { type CurrencyCode } from '@/lib/currency';
 import { type LanguageCode, languageOptions } from '@/lib/language';
-import { createShopifyCheckout, fetchShopifyProducts, isShopifyEnabled } from '@/lib/shopify';
+import { createShopifyCheckout, fetchShopifyProducts } from '@/lib/shopify';
+
+import { categoryProducts, getPage, siteOrigin } from '@/lib/seo';
+import { analyticItem, track } from '@/lib/analytics';
+import { checkoutVariant, selectVariant } from '@/lib/variants';
+
+const CartDrawer = lazy(() => import('@/components/CartDrawer'));
+const SearchOverlay = lazy(() => import('@/components/SearchOverlay'));
+const WishlistDrawer = lazy(() => import('@/components/WishlistDrawer'));
 
 const CART_STORAGE_KEY = 'marianela-cart';
 const CART_DURATION_MS = 60 * 60 * 1000;
 const CART_ID_STORAGE_KEY = 'marianela-cart-id';
 const WISHLIST_STORAGE_KEY = 'marianela-wishlist';
 const LANGUAGE_STORAGE_KEY = 'marianela-language';
-
-const NO_INDEX_PATHS = [
-  '/pages/envios-y-devoluciones',
-  '/pages/guia-de-tallas',
-  '/pages/cuidado-de-prendas',
-  '/pages/preguntas-frecuentes',
-  '/pages/contacto',
-  '/pages/nuestra-historia',
-  '/pages/sostenibilidad',
-  '/pages/boutiques',
-  '/pages/trabaja-con-nosotros',
-  '/pages/terms-of-service',
-  '/pages/privacy-policy',
-  '/pages/cookie-policy',
-  '/pages/legal-notice',
-  '/pages/refund-policy',
-  '/policies/terms-of-service',
-  '/policies/privacy-policy',
-  '/policies/cookie-policy',
-  '/policies/legal-notice',
-  '/policies/refund-policy',
-  '/policies/envios-y-devoluciones',
-];
 
 function readStoredCart(): CartItem[] {
   if (typeof window === 'undefined') return [];
@@ -87,85 +69,108 @@ function readStoredLanguage(): LanguageCode {
   return stored && languageOptions.includes(stored) ? stored : 'es';
 }
 
-export default function App() {
+export default function App({ initialProducts }: { initialProducts?: Product[] }) {
   const location = useLocation();
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [subscribed, setSubscribed] = useState(newsletterSubscribed);
+  const [subscribed, setSubscribed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
-  const [cart, setCart] = useState<CartItem[]>(readStoredCart);
-  const [cartId, setCartId] = useState<string | null>(readStoredCartId);
-  const [wishlist, setWishlist] = useState<Set<string>>(readStoredWishlist);
-  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartId, setCartId] = useState<string | null>(null);
+  const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>(initialProducts ?? []);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode>('PEN');
-  const [language, setLanguage] = useState<LanguageCode>(readStoredLanguage);
-  const prevPathRef = useRef<string>(location.pathname);
+  const [language, setLanguage] = useState<LanguageCode>('es');
+  const [storageLoaded, setStorageLoaded] = useState(false);
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const page = getPage(location.pathname, catalogProducts);
 
   useEffect(() => {
-    prevPathRef.current = location.pathname;
-  }, [location.pathname]);
+    setCart(readStoredCart());
+    setCartId(readStoredCartId());
+    setWishlist(readStoredWishlist());
+    setLanguage(readStoredLanguage());
+    setSubscribed(newsletterSubscribed());
+    setStorageLoaded(true);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   useEffect(() => {
-    const shouldNoIndex = NO_INDEX_PATHS.includes(location.pathname) ||
-      location.pathname.startsWith('/pages/') ||
-      location.pathname.startsWith('/policies/');
-
-    let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
-    if (!robotsMeta) {
-      robotsMeta = document.createElement('meta');
-      robotsMeta.setAttribute('name', 'robots');
-      document.head.appendChild(robotsMeta);
+    document.title = page.title;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = siteOrigin + page.path;
+    const meta = (key: string, value: string) => {
+      document.querySelector(`meta[name="${key}"], meta[property="${key}"]`)?.setAttribute('content', value);
+    };
+    meta('description', page.description);
+    meta('robots', page.index ? 'index, follow' : 'noindex, follow');
+    meta('og:title', page.title);
+    meta('og:type', page.product ? 'product' : 'website');
+    meta('og:description', page.description);
+    meta('og:url', siteOrigin + page.path);
+    meta('og:image', page.image);
+    meta('og:image:alt', page.imageAlt);
+    meta('twitter:title', page.title);
+    meta('twitter:description', page.description);
+    meta('twitter:image', page.image);
+    if (document.body.dataset.serverPath !== page.path) {
+      document.querySelector('#structured-data')?.remove();
     }
-    robotsMeta.setAttribute('content', shouldNoIndex ? 'noindex, follow' : 'index, follow');
+  }, [page.title, page.description, page.path, page.index, page.image, page.imageAlt, page.product]);
 
-    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonicalLink);
-    }
-
-    const canonicalUrl = location.pathname === '/'
-      ? 'https://marianelavieira.com/'
-      : `https://marianelavieira.com${location.pathname}`;
-    canonicalLink.setAttribute('href', canonicalUrl);
-  }, [location.pathname]);
+  const lastAnalyticsPath = useRef('');
+  useEffect(() => {
+    const trackPage = () => {
+      if ((!initialProducts && catalogProducts.length === 0) || lastAnalyticsPath.current === page.path) return;
+      if (!track('page_view')) return;
+      lastAnalyticsPath.current = page.path;
+      if (page.product) track('view_item', { currency: 'PEN', value: page.product.price, items: [analyticItem(page.product)] });
+      if (page.category || page.path === '/') {
+        const items = page.category ? categoryProducts(catalogProducts, page.category.name) : catalogProducts.slice(0, 8);
+        if (items.length) track('view_item_list', { item_list_id: page.path, items: items.map((item) => analyticItem(item)) });
+      }
+    };
+    trackPage();
+    window.addEventListener('marianela-analytics-consent', trackPage);
+    return () => window.removeEventListener('marianela-analytics-consent', trackPage);
+  }, [initialProducts, catalogProducts, page.path, page.product, page.category]);
 
   useEffect(() => {
+    if (!storageLoaded) return;
     if (cart.length) {
       window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ items: cart, savedAt: Date.now() }));
     } else {
       window.localStorage.removeItem(CART_STORAGE_KEY);
     }
-  }, [cart]);
+  }, [cart, storageLoaded]);
 
   useEffect(() => {
+    if (!storageLoaded) return;
     if (cartId) window.localStorage.setItem(CART_ID_STORAGE_KEY, cartId);
     else window.localStorage.removeItem(CART_ID_STORAGE_KEY);
-  }, [cartId]);
+  }, [cartId, storageLoaded]);
 
   useEffect(() => {
+    if (!storageLoaded) return;
     window.localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify([...wishlist]));
-  }, [wishlist]);
+  }, [wishlist, storageLoaded]);
 
   useEffect(() => {
+    if (!storageLoaded) return;
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     document.documentElement.lang = language;
-  }, [language]);
+  }, [language, storageLoaded]);
 
   useEffect(() => {
-    if (!isShopifyEnabled()) {
-      setCatalogError('El catálogo de Shopify no está configurado.');
-      return;
-    }
+    if (initialProducts) return;
     fetchShopifyProducts()
       .then((shopifyProducts) => {
         const filteredShopifyProducts = shopifyProducts.filter((product) => !hiddenCategoryNames.has(product.category));
@@ -179,11 +184,15 @@ export default function App() {
         setCatalogError(message);
         console.error('No se pudo cargar el catálogo de Shopify:', error);
       });
-  }, []);
+  }, [initialProducts]);
 
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
-  const handleAddToCart = (item: CartItem) => {
+  const handleAddToCart = (selection: CartItem) => {
+    const variant = selectVariant(selection.product, selection.size, selection.color);
+    if (selection.product.variants?.length && !variant) return;
+    const item = variant ? { ...selection, product: { ...selection.product, price: variant.price } } : selection;
+    track('add_to_cart', { currency: 'PEN', value: item.product.price * item.quantity, items: [analyticItem(item.product, item.quantity, variant?.id)] });
     setCart((prev) => {
       const existing = prev.findIndex(
         (i) => i.product.id === item.product.id && i.size === item.size && i.color === item.color
@@ -202,10 +211,23 @@ export default function App() {
   };
 
   const handleUpdateQty = (index: number, qty: number) => {
+    const item = cart[index];
+    if (item && qty !== item.quantity) {
+      const quantity = Math.abs(qty - item.quantity);
+      track(qty > item.quantity ? 'add_to_cart' : 'remove_from_cart', {
+        currency: 'PEN', value: item.product.price * quantity,
+        items: [analyticItem(item.product, quantity, checkoutVariant(item.product, item.size, item.color))],
+      });
+    }
     setCart((prev) => prev.map((item, i) => (i === index ? { ...item, quantity: qty } : item)));
   };
 
   const handleRemove = (index: number) => {
+    const item = cart[index];
+    if (item) track('remove_from_cart', {
+      currency: 'PEN', value: item.product.price * item.quantity,
+      items: [analyticItem(item.product, item.quantity, checkoutVariant(item.product, item.size, item.color))],
+    });
     setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -225,7 +247,7 @@ export default function App() {
   const handleDirectCheckout = async () => {
     if (!cart.length) return;
     const items = cart.map((item) => ({
-      variantId: item.product.shopifyVariantId,
+      variantId: checkoutVariant(catalogProducts.find((product) => product.id === item.product.id) ?? item.product, item.size, item.color),
       quantity: item.quantity,
     }));
     if (items.some((item) => !item.variantId)) {
@@ -233,54 +255,46 @@ export default function App() {
     }
     const checkout = await createShopifyCheckout(items, cartId);
     if (checkout.cartId && checkout.cartId !== cartId) setCartId(checkout.cartId);
+    track('begin_checkout', {
+      currency: 'PEN', value: cart.reduce((total, item) => total + item.product.price * item.quantity, 0),
+      items: cart.map((item, index) => analyticItem(item.product, item.quantity, items[index].variantId)),
+    });
     window.location.href = checkout.checkoutUrl;
   };
 
-  function ProductPage() {
-    const { id } = useParams();
-    const [searchParams] = useSearchParams();
-    const product = catalogProducts.find((p) => p.id === id);
-    if (!product) return <div className="p-8">Producto no encontrado.</div>;
-    return (
-      <ProductDetail
-        product={product}
-        currency={currency}
-        onAddToCart={handleAddToCart}
-        isWishlisted={wishlist.has(product.id)}
-        onToggleWishlist={toggleWishlist}
-        language={language}
-        initialColor={searchParams.get('color') ?? undefined}
-      />
-    );
-  }
+  const notFound = (
+    <section className="mx-auto max-w-3xl px-6 py-20">
+      <h1 className="mb-5 font-serif text-5xl">Página no encontrada</h1>
+      <Link to="/" className="underline underline-offset-4">Volver a la tienda</Link>
+    </section>
+  );
 
-  function CategoryRoute() {
-    const { slug } = useParams();
-    const navigate = useNavigate();
-    const deslug = (s = '') =>
-      s
-        .toString()
-        .replace(/-/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase());
+  const productPage = page.product ? (
+    <ProductDetail
+      product={page.product}
+      related={catalogProducts.filter((item) => item.id !== page.product!.id && item.category === page.product!.category).slice(0, 4)}
+      currency={currency}
+      onAddToCart={handleAddToCart}
+      isWishlisted={wishlist.has(page.product.id)}
+      onToggleWishlist={toggleWishlist}
+      language={language}
+      initialColor={searchParams.get('color') ?? undefined}
+      initialVariant={searchParams.get('variant') ?? undefined}
+    />
+  ) : notFound;
 
-    // try to match existing category names first
-    const candidates = [...womenSubcategories, ...navLinks.map((n) => n.label)];
-    const match = candidates.find((c) => (categorySlugs[c] ?? c) === slug);
-    const categoryName = slug === 'coleccion-2026' ? 'Colección 2026' : (match || deslug(slug));
-
-    return (
-      <CategoryProducts
-        categoryName={categoryName}
-        products={catalogProducts}
-        currency={currency}
-        onQuickAdd={openQuickAdd}
-        onToggleWishlist={toggleWishlist}
-        wishlist={wishlist}
-        onBack={() => navigate(-1)}
-        language={language}
-      />
-    );
-  }
+  const categoryPage = page.category ? (
+    <CategoryProducts
+      categoryName={page.category.name}
+      description={page.category.description}
+      products={catalogProducts}
+      currency={currency}
+      onToggleWishlist={toggleWishlist}
+      wishlist={wishlist}
+      onBack={() => navigate(-1)}
+      language={language}
+    />
+  ) : notFound;
 
   const newsletter = {
     subscribed,
@@ -312,7 +326,13 @@ export default function App() {
         language={language}
         onCurrencyChange={setCurrency}
         onLanguageChange={setLanguage}
-        onOpenCart={() => setCartOpen(true)}
+        onOpenCart={() => {
+          if (!cartOpen) track('view_cart', {
+            currency: 'PEN', value: cart.reduce((total, item) => total + item.product.price * item.quantity, 0),
+            items: cart.map((item) => analyticItem(item.product, item.quantity, checkoutVariant(item.product, item.size, item.color))),
+          });
+          setCartOpen(true);
+        }}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenWishlist={() => setWishlistOpen(true)}
       />
@@ -344,15 +364,17 @@ export default function App() {
               )}
           />
 
-          <Route path="/category/:slug" element={<CategoryRoute />} />
-          <Route path="/collections/:slug" element={<CategoryRoute />} />
-          <Route path="/collection/:slug" element={<CategoryRoute />} />
-          <Route path="/:slug" element={<CategoryRoute />} />
+          <Route path="/category/:slug" element={categoryPage} />
+          <Route path="/collections/:slug" element={categoryPage} />
+          <Route path="/collection/:slug" element={categoryPage} />
+          <Route path="/:slug" element={categoryPage} />
 
-          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/product/:id" element={productPage} />
+          <Route path="/products/:id" element={productPage} />
           <Route path="/pages/viajes-grupales" element={<GroupTripsPage language={language} />} />
-          <Route path="/pages/:slug" element={<InfoPage />} />
-          <Route path="/policies/:slug" element={<InfoPage />} />
+          <Route path="/pages/:slug" element={page.status === 404 ? notFound : <InfoPage />} />
+          <Route path="/policies/:slug" element={page.status === 404 ? notFound : <InfoPage />} />
+          <Route path="*" element={notFound} />
         </Routes>
         </div>
       </main>
@@ -360,7 +382,7 @@ export default function App() {
       <Footer language={language} newsletter={newsletter} />
       <NewsletterPopup
         language={language}
-        enabled={location.pathname === '/' && !checkoutOpen && !cartOpen && !searchOpen && !wishlistOpen && !quickAddProduct}
+        enabled={storageLoaded && location.pathname === '/' && !checkoutOpen && !cartOpen && !searchOpen && !wishlistOpen && !quickAddProduct}
         {...newsletter}
       />
 
@@ -371,7 +393,8 @@ export default function App() {
         onClose={() => setQuickAddProduct(null)}
         onAddToCart={handleAddToCart}
       />
-      <CartDrawer
+      <Suspense fallback={null}>
+      {cartOpen && <CartDrawer
         open={cartOpen}
         items={cart}
         currency={currency}
@@ -380,8 +403,8 @@ export default function App() {
         onRemove={handleRemove}
         onCheckout={handleDirectCheckout}
         language={language}
-      />
-      <SearchOverlay
+      />}
+      {searchOpen && <SearchOverlay
         products={catalogProducts}
         open={searchOpen}
         currency={currency}
@@ -390,8 +413,8 @@ export default function App() {
           setSearchOpen(false);
           setQuickAddProduct(p);
         }}
-      />
-      <WishlistDrawer
+      />}
+      {wishlistOpen && <WishlistDrawer
         products={catalogProducts}
         open={wishlistOpen}
         wishlist={wishlist}
@@ -402,7 +425,8 @@ export default function App() {
           setWishlistOpen(false);
           setQuickAddProduct(p);
         }}
-      />
+      />}
+      </Suspense>
       {!checkoutOpen && location.pathname === '/' && <CookiePreferences />}
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Trash2 } from 'lucide-react';
 import type { CartItem } from '@/components/QuickAddModal';
 import { formatProductName } from '@/data/catalog';
+import { checkoutVariant } from '@/lib/variants';
 import { createShopifyCheckout } from '@/lib/shopify';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { optimizeImageUrl } from '@/lib/images';
@@ -48,7 +49,7 @@ export default function CheckoutPage({ items, currency, onClose, onUpdateQty, on
 
     try {
       const { checkoutUrl } = await createShopifyCheckout(
-        items.map((item) => ({ variantId: item.product.shopifyVariantId, quantity: item.quantity })),
+        items.map((item) => ({ variantId: checkoutVariant(item.product, item.size, item.color), quantity: item.quantity })),
       );
       window.location.href = checkoutUrl;
     } catch (error) {

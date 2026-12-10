@@ -1,13 +1,19 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import type { Product } from '@/data/catalog';
 import App from './App.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+const initialData = document.getElementById('initial-catalog');
+const products = initialData?.textContent ? JSON.parse(initialData.textContent) as Product[] : undefined;
+const app = (
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <App initialProducts={products} />
     </BrowserRouter>
   </StrictMode>
 );
+if (products) hydrateRoot(root, app);
+else createRoot(root).render(app);

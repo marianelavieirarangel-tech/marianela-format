@@ -1,8 +1,9 @@
+import { analyticItem, track } from '@/lib/analytics';
 import { Heart, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { categoryProducts, productPath } from '@/lib/seo';
 import { formatProductName, type Product } from '@/data/catalog';
-import { hiddenCategoryNames } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl } from '@/lib/images';
@@ -10,8 +11,8 @@ import { optimizeImageUrl } from '@/lib/images';
 type Props = {
   products: Product[];
   categoryName: string;
+  description: string;
   currency: CurrencyCode;
-  onQuickAdd: (product: Product) => void;
   onToggleWishlist: (productId: string) => void;
   wishlist: Set<string>;
   onBack: () => void;
@@ -29,9 +30,9 @@ function getProductBadge(product: Product) {
 
 export default function CategoryProducts({
   categoryName,
+  description,
   products,
   currency,
-  onQuickAdd,
   onToggleWishlist,
   wishlist,
   onBack,
@@ -43,20 +44,7 @@ export default function CategoryProducts({
 
   const filtered = useMemo(
     () =>
-      products
-        .filter((product) => !hiddenCategoryNames.has(product.category))
-        .filter((product) => {
-          if (categoryName === 'Colección 2026') {
-            return product.collectionHandles?.includes('coleccion-2026') ?? false;
-          }
-          if (categoryName === 'Sale') {
-            return product.tag === 'Sale' && product.category !== 'Bikini';
-          }
-          if (categoryName === 'Novedades') {
-            return product.tag === 'Novedades';
-          }
-          return product.category === categoryName;
-        })
+      categoryProducts(products, categoryName)
         .filter((product) => {
           if (activeFilter === 'Todos') return true;
           return product.tag === activeFilter;
@@ -92,6 +80,7 @@ export default function CategoryProducts({
               {translateLabel(language, categoryName)}
             </h1>
 
+            <p className="mt-4 text-sm leading-relaxed text-ink-700">{description}</p>
             <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-500">
               {filtered.length} {translateLabel(language, filtered.length === 1 ? 'Producto' : 'Productos')}
             </p>
@@ -151,7 +140,6 @@ export default function CategoryProducts({
                   key={product.id}
                   product={product}
                   currency={currency}
-                  onQuickAdd={onQuickAdd}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted={wishlist.has(product.id)}
                 />
@@ -162,7 +150,7 @@ export default function CategoryProducts({
               categoryName === 'Colección 2026' ? (
                 <div className="relative left-1/2 col-span-full min-h-[100svh] w-screen -translate-x-1/2 overflow-hidden bg-ink-900">
                   <img
-                    src={optimizeImageUrl('https://6aa88bf09422e77b387f33c6.imgix.net/sandbox/fashn-export-1789762027223.png', 1800)}
+                    src={optimizeImageUrl('https://res.cloudinary.com/f60ym64z/image/upload/f_auto,q_auto/fashn-export-1789782654167', 1800)}
                     alt="Colección 2026"
                     className="absolute inset-0 h-full w-full object-cover object-[center_top]"
                     loading="eager"
@@ -188,13 +176,11 @@ export default function CategoryProducts({
 function ProductCard({
   product,
   currency,
-  onQuickAdd,
   onToggleWishlist,
   isWishlisted,
 }: {
   product: Product;
   currency: CurrencyCode;
-  onQuickAdd: (product: Product) => void;
   onToggleWishlist: (productId: string) => void;
   isWishlisted: boolean;
 }) {
@@ -203,6 +189,7 @@ function ProductCard({
   const [imageIndex, setImageIndex] = useState(0);
   const images = [product.image, ...(product.images ?? []).filter((image) => image !== product.image)];
   const displayedImage = images[imageIndex] ?? product.image;
+  const selectProduct = () => track('select_item', { items: [analyticItem(product)] });
   const hasMultipleImages = images.length > 1;
 
   return (
@@ -212,7 +199,7 @@ function ProductCard({
       {/* Image */}
       <div 
         className="relative mb-4 aspect-[4/5] cursor-pointer overflow-hidden rounded-[22px] bg-white xl:mb-0 xl:aspect-[2/3] xl:rounded-none"
-        onClick={() => navigate(`/product/${product.id}`)}
+        onClick={() => { selectProduct(); navigate(productPath(product)); }}
       >
         <img
           src={optimizeImageUrl(displayedImage, 900)}
@@ -277,9 +264,8 @@ function ProductCard({
       <div className="flex-1 xl:px-2 xl:pb-5 xl:pt-3">
         <h3 
           className="mb-2 cursor-pointer font-serif text-[1.35rem] leading-tight text-[#1b1714] transition-colors hover:text-[#ba826b]"
-          onClick={() => navigate(`/product/${product.id}`)}
         >
-          {formatProductName(product.name)}
+          <Link to={productPath(product)} onClick={selectProduct}>{formatProductName(product.name)}</Link>
         </h3>
         <p className="mb-3 min-h-[2.5rem] text-sm font-light leading-relaxed text-[#6c5f59] line-clamp-2 xl:hidden">
           {product.description}
@@ -308,7 +294,7 @@ function ProductCard({
                 }}
                 title={swatch.name}
                 aria-label={`Ver ${formatProductName(product.name)} en color ${swatch.name}`}
-                onClick={() => navigate(`/product/${product.id}?color=${encodeURIComponent(swatch.name)}`)}
+                onClick={() => navigate(`${productPath(product)}?color=${encodeURIComponent(swatch.name)}`)}
               />
             ))}
           </div>

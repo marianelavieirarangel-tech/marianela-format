@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyRound, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-const COOKIE_PREFERENCES_KEY = 'marianela-cookie-preferences';
+import { preferencesKey, updateAnalyticsConsent } from '@/lib/analytics';
 
 type Preferences = {
   necessary: true;
@@ -13,7 +13,7 @@ const defaultPreferences: Preferences = { necessary: true, analytics: false };
 
 function readPreferences(): Preferences {
   try {
-    const stored = JSON.parse(localStorage.getItem(COOKIE_PREFERENCES_KEY) || 'null') as Partial<Preferences> | null;
+    const stored = JSON.parse(localStorage.getItem(preferencesKey) || 'null') as Partial<Preferences> | null;
     return stored ? { necessary: true, analytics: Boolean(stored.analytics) } : defaultPreferences;
   } catch {
     return defaultPreferences;
@@ -36,7 +36,9 @@ export default function CookiePreferences() {
   }, [open]);
 
   const savePreferences = (nextPreferences: Preferences) => {
-    localStorage.setItem(COOKIE_PREFERENCES_KEY, JSON.stringify(nextPreferences));
+    localStorage.setItem(preferencesKey, JSON.stringify(nextPreferences));
+    updateAnalyticsConsent(nextPreferences.analytics);
+    window.dispatchEvent(new Event('marianela-analytics-consent'));
     setPreferences(nextPreferences);
     setOpen(false);
   };

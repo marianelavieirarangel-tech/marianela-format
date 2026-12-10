@@ -1,3 +1,4 @@
+import { selectVariant } from '@/lib/variants';
 import { useEffect, useState } from 'react';
 import { X, Plus, Minus, ShoppingBag } from 'lucide-react';
 import { formatProductName, type Product } from '@/data/catalog';
@@ -27,8 +28,9 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
 
   useEffect(() => {
     if (product) {
-      setSize('M');
-      setColor(product.swatches[0]?.name ?? '');
+      const first = product.variants?.find((variant) => variant.available);
+      setSize(first?.size ?? 'M');
+      setColor(first?.color ?? product.swatches[0]?.name ?? '');
       setQty(1);
     }
   }, [product]);
@@ -44,7 +46,13 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
 
   if (!product) return null;
 
+  const variant = selectVariant(product, size, color);
+  const knownSizes = product.variants?.some((item) => item.size);
+  const availableSizes = knownSizes ? [...new Set(product.variants!.flatMap((item) => item.size ? [item.size] : []))] : sizes;
+  const price = variant?.price ?? product.price;
+
   const handleAdd = () => {
+    if (product.variants?.length && !variant) return;
     onAddToCart({ product, size, color, quantity: qty });
     onClose();
   };
@@ -78,7 +86,7 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
             <h2 className="font-serif text-3xl text-ink-900 font-light leading-tight mb-3">{formatProductName(product.name)}</h2>
 
             <div className="flex items-baseline gap-2 mb-6">
-              <span className="font-numeric text-ink-900 text-xl font-medium">{formatPrice(product.price, currency)}</span>
+              <span className="font-numeric text-ink-900 text-xl font-medium">{formatPrice(price, currency)}</span>
               {product.originalPrice && (
                 <span className="font-numeric text-ink-400 text-base line-through font-medium">{formatPrice(product.originalPrice, currency)}</span>
               )}
@@ -113,9 +121,10 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
             <div className="mb-6">
               <p className="text-[11px] uppercase tracking-widest text-ink-700 mb-3">Talla</p>
               <div className="flex flex-wrap gap-2">
-                {sizes.map((s) => (
+                {availableSizes.map((s) => (
                   <button
                     key={s}
+                    disabled={knownSizes && !selectVariant(product, s, color)}
                     onClick={() => setSize(s)}
                     className={`min-w-[3rem] px-3 py-2.5 text-xs tracking-wide border transition-all ${
                       size === s
@@ -154,10 +163,11 @@ export default function QuickAddModal({ product, currency, onClose, onAddToCart 
             {/* Add */}
             <button
               onClick={handleAdd}
+              disabled={product.availableForSale === false || Boolean(product.variants?.length && !variant)}
               className="btn-primary w-full mt-auto"
             >
               <ShoppingBag size={15} strokeWidth={1.5} className="mr-2" />
-              Añadir a la Bolsa — {formatPrice(product.price * qty, currency)}
+              Añadir a la Bolsa — {formatPrice(price * qty, currency)}
             </button>
           </div>
         </div>

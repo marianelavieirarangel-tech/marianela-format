@@ -30,11 +30,15 @@ type ProductSearchResponse = {
   };
 };
 
-type ShopifyCatalogResponse = {
+export type ShopifyCatalogResponse = {
   products: {
     nodes: Array<{
       id: string;
       title: string;
+      handle?: string;
+      updatedAt?: string;
+      availableForSale?: boolean;
+      seo?: Product['seo'];
       description: string;
       metafields?: Array<{
         namespace: string;
@@ -49,15 +53,18 @@ type ShopifyCatalogResponse = {
       productType: string;
       tags: string[];
       collections: { nodes: Array<{ handle: string; title: string }> };
-      featuredImage: { url: string } | null;
-      images: { nodes: Array<{ url: string }> };
+      featuredImage: { url: string; altText?: string | null } | null;
+      images: { nodes: Array<{ url: string; altText?: string | null }> };
       priceRange: { minVariantPrice: { amount: string } };
       compareAtPriceRange: { minVariantPrice: { amount: string } };
       variants: {
         nodes: Array<{
           id: string;
+          sku?: string | null;
+          availableForSale?: boolean;
+          price?: { amount: string; currencyCode: string };
           selectedOptions: Array<{ name: string; value: string }>;
-          image: { url: string } | null;
+          image: { url: string; altText?: string | null } | null;
         }>;
       };
     }>;
@@ -271,10 +278,20 @@ export async function fetchShopifyProducts() {
   }
   if (!response.ok) throw new Error(result.error || `Vercel respondió con ${response.status}.`);
 
+  return mapShopifyCatalog(result);
+}
+
+export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
   const products = result.products.nodes
     .filter((product) => product.featuredImage || product.images.nodes[0])
     .map((product): Product => {
       const variant = product.variants.nodes[0];
+      const colorOf = (options: typeof variant.selectedOptions) =>
+        options.find(({ name }) => ['color', 'colour'].includes(normalizeOptionName(name)))?.value;
+      const imageAlt = Object.fromEntries(
+        [product.featuredImage, ...product.images.nodes, ...product.variants.nodes.map((entry) => entry.image)]
+          .flatMap((image) => image?.altText ? [[image.url, image.altText]] : []),
+      );
       const price = Number(product.priceRange.minVariantPrice.amount);
       const compareAtPrice = Number(product.compareAtPriceRange.minVariantPrice.amount);
       const category = getCategory(product.productType, product.tags, product.collections.nodes);
@@ -315,6 +332,21 @@ export async function fetchShopifyProducts() {
 
       return {
         id: product.id.split('/').pop() ?? product.id,
+        handle: product.handle,
+        updatedAt: product.updatedAt,
+        availableForSale: product.availableForSale,
+        seo: product.seo,
+        imageAlt,
+        variants: product.variants.nodes.flatMap((entry) => entry.price && typeof entry.availableForSale === 'boolean' ? [{
+          id: entry.id,
+          sku: entry.sku,
+          available: entry.availableForSale,
+          price: Number(entry.price.amount),
+          currency: entry.price.currencyCode,
+          size: entry.selectedOptions.find(({ name, value }) => isSizeOption(name, value))?.value,
+          color: colorOf(entry.selectedOptions),
+          image: entry.image?.url,
+        }] : []),
         name: product.title,
         category,
         collectionHandles: product.collections.nodes.map((collection) => collection.handle),

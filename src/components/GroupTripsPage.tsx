@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import type { LanguageCode } from '@/lib/language';
-import tripHeroImage from '@/assets/hero-beach.jpg';
+import tripHeroImage from '@/assets/hero-beach.webp';
 
 const tripMoments = [
   {

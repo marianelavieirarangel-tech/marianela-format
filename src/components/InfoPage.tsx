@@ -1,3 +1,4 @@
+import { storeMaps, storePhone } from '@/lib/seo';
 import { useLocation } from 'react-router-dom';
 
 type LegalSection = {
@@ -15,7 +16,7 @@ const pageContent: Record<string, { title: string; intro: string; sections: stri
   'guia-de-tallas': {
     title: 'Guía de Tallas',
     intro: 'Encuentra el ajuste que mejor acompaña tu silueta.',
-    sections: ['Consulta las medidas indicadas en la ficha de cada producto antes de comprar. Si estás entre dos tallas, te recomendamos elegir la mayor para un ajuste más cómodo.', 'Nuestro equipo puede ayudarte a elegir la talla ideal por WhatsApp.'],
+    sections: ['Mide el contorno del busto por la parte más amplia y el de la cadera por la parte de mayor volumen. Mantén la cinta horizontal y haz la medición sin apretar.', 'Si eliges un enterizo, cuéntanos también tu estatura y si sueles necesitar más largo de torso. En un bikini, toma las medidas de ambas piezas por separado.', 'Consulta las opciones de talla en la ficha. Si tus medidas quedan entre dos tallas, compártelas con el equipo por WhatsApp para recibir asesoría sobre ese modelo.'],
   },
   'cuidado-de-prendas': {
     title: 'Cuidado de Prendas',
@@ -43,7 +44,7 @@ const pageContent: Record<string, { title: string; intro: string; sections: stri
     sections: ['Priorizamos piezas duraderas y procesos conscientes para que cada prenda acompañe más momentos.', 'Trabajamos continuamente para mejorar nuestros materiales, empaques y procesos de producción.'],
   },
   boutiques: {
-    title: 'Boutiques',
+    title: 'Tienda en Santiago de Surco',
     intro: 'Visítanos y descubre la colección en persona.',
     sections: ['Encuéntranos en Jirón Preciados 145, 15038, Lima, Perú.', 'Horario de atención: lunes a sábado, de 9:00 AM a 9:00 PM.'],
   },
@@ -497,6 +498,10 @@ export default function InfoPage() {
             </div>
           </div>
         </div>
+        <div className="mt-8 flex flex-wrap gap-6 text-sm">
+          <a className="underline underline-offset-4" href={storeMaps}>Cómo llegar en Google Maps</a>
+          <a className="underline underline-offset-4" href={`tel:${storePhone}`}>Llamar a la tienda</a>
+        </div>
         <div className="mt-16 border-t border-ink-200 pt-10 lg:mt-24 lg:pt-12">
           <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -543,6 +548,11 @@ export default function InfoPage() {
         >
           Soporte por WhatsApp
         </a>
+        <div className="mt-8 flex flex-wrap gap-4 text-sm">
+          <a className="underline underline-offset-4" href="/collections/bikinis">Ver bikinis</a>
+          <a className="underline underline-offset-4" href="/collections/trajes-de-bano">Ver trajes de baño enterizos</a>
+          <a className="underline underline-offset-4" href="/pages/cuidado-de-prendas">Cómo cuidar tu traje de baño</a>
+        </div>
       </section>
     );
   }
