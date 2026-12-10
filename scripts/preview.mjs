@@ -9,14 +9,15 @@ const mime = { '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpe
 const port = Number(process.env.PORT || 4173);
 
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, 'http://localhost');
+  const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+  req.query = Object.fromEntries(searchParams);
   res.status = (status) => { res.statusCode = status; return res; };
   res.json = (value) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
   try {
     if (/^\/api\/shopify\/[a-z-]+(?:\.js)?$/.test(pathname)) {
       const name = pathname.replace(/\.js$/, '');
       const { default: handler } = await import(`${root}/functions${name}.func/index.js`);
-      if (req.method === 'POST' && !pathname.includes('webhook-handler')) {
+      if (req.method === 'POST' && !pathname.includes('webhook-handler') && !pathname.includes('order-paid')) {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
         req.body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;

@@ -1,9 +1,10 @@
+import { freeLimaShippingMinimum, shippingPolicyPath } from '@/lib/store-policy';
 import { useEffect, useState } from 'react';
 import { X, Plus, Minus, Trash2, ShoppingBag } from 'lucide-react';
 import type { CartItem } from './QuickAddModal';
 import { localizedProductName } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
-import type { LanguageCode } from '@/lib/language';
+import { translate, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl } from '@/lib/images';
 
 type Props = {
@@ -30,17 +31,16 @@ export default function CartDrawer({ open, items, currency, onClose, onUpdateQty
   }, [open]);
 
   const subtotal = items.reduce((sum, i) => sum + i.product.price * i.quantity, 0);
-  const shippingThreshold = 159;
-  const remaining = Math.max(0, shippingThreshold - subtotal);
-  const progress = Math.min(100, (subtotal / shippingThreshold) * 100);
+  const remaining = Math.max(0, freeLimaShippingMinimum - subtotal);
+  const progress = Math.min(100, (subtotal / freeLimaShippingMinimum) * 100);
   const labels = {
-    es: ['Tu Bolsa', 'Tu bolsa está vacía', 'Descubre nuestras colecciones y encuentra tu próxima pieza favorita.', 'Continuar Comprando', 'Subtotal', 'Impuestos y envío calculados al finalizar la compra', 'Finalizar Compra', 'Seguir Explorando', 'Conectando con Shopify...', 'Tu selección te espera', 'Envío gratis', 'Te faltan', 'para envío gratis', '¡Felicidades! Tu envío es gratis', 'Talla'],
-    en: ['Your Bag', 'Your bag is empty', 'Discover our collections and find your next favorite piece.', 'Continue Shopping', 'Subtotal', 'Taxes and shipping calculated at checkout', 'Complete Purchase', 'Keep Exploring', 'Connecting to Shopify...', 'Your selection is waiting', 'Free shipping', 'You are', 'away from free shipping', 'Congratulations! Your shipping is free', 'Size'],
-    pt: ['Sua Bolsa', 'Sua bolsa está vazia', 'Descubra nossas coleções e encontre sua próxima peça favorita.', 'Continuar Comprando', 'Subtotal', 'Impostos e frete calculados no checkout', 'Finalizar Compra', 'Continuar Explorando', 'Conectando ao Shopify...', 'Sua seleção espera por você', 'Frete grátis', 'Faltam', 'para frete grátis', 'Parabéns! Seu frete é grátis', 'Tamanho'],
-    fr: ['Votre sac', 'Votre sac est vide', 'Découvrez nos collections et trouvez votre prochaine pièce préférée.', 'Continuer vos achats', 'Sous-total', 'Taxes et livraison calculées au paiement', 'Finaliser la commande', 'Continuer à explorer', 'Connexion à Shopify...', 'Votre sélection vous attend', 'Livraison offerte', 'Il vous manque', 'pour la livraison offerte', 'Félicitations ! Votre livraison est offerte', 'Taille'],
-    it: ['La tua borsa', 'La tua borsa è vuota', 'Scopri le nostre collezioni e trova il tuo prossimo capo preferito.', 'Continua lo shopping', 'Subtotale', 'Imposte e spedizione calcolate al checkout', 'Concludi acquisto', 'Continua a esplorare', 'Connessione a Shopify...', 'La tua selezione ti aspetta', 'Spedizione gratuita', 'Ti mancano', 'per la spedizione gratuita', 'Congratulazioni! La spedizione è gratuita', 'Taglia'],
-    de: ['Deine Tasche', 'Deine Tasche ist leer', 'Entdecke unsere Kollektionen und finde dein nächstes Lieblingsstück.', 'Weiter einkaufen', 'Zwischensumme', 'Steuern und Versand werden an der Kasse berechnet', 'Kauf abschließen', 'Weiter entdecken', 'Verbindung mit Shopify...', 'Deine Auswahl wartet', 'Kostenloser Versand', 'Dir fehlen noch', 'für kostenlosen Versand', 'Herzlichen Glückwunsch! Der Versand ist kostenlos', 'Größe'],
-    nl: ['Jouw tas', 'Je tas is leeg', 'Ontdek onze collecties en vind je volgende favoriete item.', 'Verder winkelen', 'Subtotaal', 'Belastingen en verzending worden bij het afrekenen berekend', 'Aankoop afronden', 'Verder ontdekken', 'Verbinden met Shopify...', 'Je selectie wacht op je', 'Gratis verzending', 'Je hebt nog', 'nodig voor gratis verzending', 'Gefeliciteerd! Je verzending is gratis', 'Maat'],
+    es: ['Tu Bolsa', 'Tu bolsa está vacía', 'Descubre nuestras colecciones y encuentra tu próxima pieza favorita.', 'Continuar Comprando', 'Subtotal', 'Impuestos y envío calculados al finalizar la compra', 'Finalizar Compra', 'Seguir Explorando', 'Conectando con Shopify...', 'Tu selección te espera', 'Te faltan', 'para envío gratis', 'Cumples el mínimo para el envío gratis en Lima Metropolitana.', 'Talla'],
+    en: ['Your Bag', 'Your bag is empty', 'Discover our collections and find your next favorite piece.', 'Continue Shopping', 'Subtotal', 'Taxes and shipping calculated at checkout', 'Complete Purchase', 'Keep Exploring', 'Connecting to Shopify...', 'Your selection is waiting', 'You are', 'away from free shipping', 'You meet the minimum for free shipping in Metropolitan Lima.', 'Size'],
+    pt: ['Sua Bolsa', 'Sua bolsa está vazia', 'Descubra nossas coleções e encontre sua próxima peça favorita.', 'Continuar Comprando', 'Subtotal', 'Impostos e frete calculados no checkout', 'Finalizar Compra', 'Continuar Explorando', 'Conectando ao Shopify...', 'Sua seleção espera por você', 'Faltam', 'para frete grátis', 'Você atingiu o mínimo para frete grátis em Lima Metropolitana.', 'Tamanho'],
+    fr: ['Votre sac', 'Votre sac est vide', 'Découvrez nos collections et trouvez votre prochaine pièce préférée.', 'Continuer vos achats', 'Sous-total', 'Taxes et livraison calculées au paiement', 'Finaliser la commande', 'Continuer à explorer', 'Connexion à Shopify...', 'Votre sélection vous attend', 'Il vous manque', 'pour la livraison offerte', 'Vous avez atteint le minimum pour la livraison offerte à Lima métropolitaine.', 'Taille'],
+    it: ['La tua borsa', 'La tua borsa è vuota', 'Scopri le nostre collezioni e trova il tuo prossimo capo preferito.', 'Continua lo shopping', 'Subtotale', 'Imposte e spedizione calcolate al checkout', 'Concludi acquisto', 'Continua a esplorare', 'Connessione a Shopify...', 'La tua selezione ti aspetta', 'Ti mancano', 'per la spedizione gratuita', 'Hai raggiunto il minimo per la spedizione gratuita a Lima Metropolitana.', 'Taglia'],
+    de: ['Deine Tasche', 'Deine Tasche ist leer', 'Entdecke unsere Kollektionen und finde dein nächstes Lieblingsstück.', 'Weiter einkaufen', 'Zwischensumme', 'Steuern und Versand werden an der Kasse berechnet', 'Kauf abschließen', 'Weiter entdecken', 'Verbindung mit Shopify...', 'Deine Auswahl wartet', 'Dir fehlen noch', 'für kostenlosen Versand', 'Du erreichst den Mindestbetrag für kostenlosen Versand in Lima Metropolitana.', 'Größe'],
+    nl: ['Jouw tas', 'Je tas is leeg', 'Ontdek onze collecties en vind je volgende favoriete item.', 'Verder winkelen', 'Subtotaal', 'Belastingen en verzending worden bij het afrekenen berekend', 'Aankoop afronden', 'Verder ontdekken', 'Verbinden met Shopify...', 'Je selectie wacht op je', 'Je hebt nog', 'nodig voor gratis verzending', 'Je haalt het minimumbedrag voor gratis bezorging in Lima Metropolitana.', 'Maat'],
   }[language];
 
   return (
@@ -77,13 +77,13 @@ export default function CartDrawer({ open, items, currency, onClose, onUpdateQty
           <div className="border-b border-[#e9e0d6] bg-[#f3ece4] px-6 py-5 sm:px-8">
             <div className="mb-3 flex items-center justify-between gap-4">
               <p className="text-xs font-medium text-ink-800">{labels[9]}</p>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-blush-500">{labels[10]}</span>
+              <span className="text-[9px] uppercase tracking-[0.2em] text-blush-500"><a href={shippingPolicyPath}>{translate(language, 'freeShipping')}</a></span>
             </div>
             <p className="text-xs text-ink-600 font-light mb-2">
               {remaining > 0 ? (
-              <>{labels[11]} <span className="text-ink-900 font-medium">{formatPrice(remaining, currency)}</span> {labels[12]}</>
+              <>{labels[10]} <span className="text-ink-900 font-medium">{formatPrice(remaining, 'PEN')}</span> {labels[11]}</>
               ) : (
-              <span className="text-sage-600">{labels[13]}</span>
+              <span className="text-sage-600">{labels[12]}</span>
               )}
             </p>
             <div className="h-1.5 overflow-hidden rounded-full bg-ink-200/70">
@@ -120,7 +120,7 @@ export default function CartDrawer({ open, items, currency, onClose, onUpdateQty
                   <div className="flex-1 flex flex-col">
                     <h3 className="font-serif text-lg text-ink-900 leading-tight">{localizedProductName(item.product.name, language)}</h3>
                     <p className="text-[10px] uppercase tracking-wide text-ink-400 mt-1">
-                      {item.color} · {labels[14]} {item.size}
+                      {item.color} · {labels[13]} {item.size}
                     </p>
                     <p className="font-numeric text-ink-900 text-sm mt-1">{formatPrice(item.product.price, currency)}</p>
 

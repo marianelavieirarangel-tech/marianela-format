@@ -1,3 +1,4 @@
+import { checkoutAnalyticsClientId } from '@/lib/analytics';
 import type { Product } from '@/data/catalog';
 
 const storeDomain = String(import.meta.env.VITE_SHOPIFY_STORE_DOMAIN ?? '')
@@ -95,7 +96,7 @@ async function shopifyRequest<T>(query: string, variables: Record<string, unknow
   return result.data;
 }
 
-const knownCategories = ['Bikini', 'Traje de Baño', 'Tankini', 'Trikini', 'Kids', 'Fuera del Agua', 'Accesorios'] as const;
+const knownCategories = ['Bikini', 'Traje de Baño', 'Tankini', 'Trikini', 'Kids', 'Fuera del Agua', 'Accesorios', 'Ropa Fitness'] as const;
 
 const colorHexByName: Record<string, string> = {
   negro: '#1a1611',
@@ -256,7 +257,7 @@ function formatCareInstructions(
 
 function getCategory(productType: string, tags: string[], collections: Array<{ handle: string; title: string }>): Product['category'] {
   const values = [productType, ...tags, ...collections.flatMap((collection) => [collection.handle, collection.title])]
-    .map((value) => value.toLowerCase());
+    .map((value) => value.toLowerCase().replace(/-/g, ' '));
   return knownCategories.find((category) => values.some((value) => value.includes(category.toLowerCase()))) ?? 'Accesorios';
 }
 
@@ -402,12 +403,13 @@ export async function findVariantGidByTitle(name: string) {
   return variantId || null;
 }
 
-export async function createShopifyCheckout(items: { variantId?: string; quantity: number }[], cartId?: string | null) {
+export async function createShopifyCheckout(items: { variantId?: string; quantity: number }[], cartId?: string | null): Promise<{ checkoutUrl: string; cartId?: string }> {
   const storedCartId = typeof window === 'undefined' ? null : window.localStorage.getItem(CART_ID_STORAGE_KEY);
+  const analyticsClientId = await checkoutAnalyticsClientId();
   const response = await fetch('/api/shopify/checkout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items, cartId: cartId || storedCartId || undefined }),
+    body: JSON.stringify({ items, cartId: cartId || storedCartId || undefined, analyticsClientId }),
   });
   const body = await response.text();
   let result: { checkoutUrl?: string; cartId?: string; error?: string } = {};
@@ -417,6 +419,10 @@ export async function createShopifyCheckout(items: { variantId?: string; quantit
     throw new Error(body.slice(0, 160) || `Vercel respondió con ${response.status}.`);
   }
   if (!response.ok || !result.checkoutUrl) {
+    if (response.status === 410 && typeof window !== 'undefined') {
+      window.localStorage.removeItem(CART_ID_STORAGE_KEY);
+      if (cartId || storedCartId) return createShopifyCheckout(items);
+    }
     throw new Error(result.error || 'No se pudo abrir el checkout de Shopify.');
   }
   if (result.cartId && typeof window !== 'undefined') {

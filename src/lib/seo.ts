@@ -16,12 +16,18 @@ const departmentCopy: Record<string, { name: string; title: string; description:
   hombres: { name: 'Hombres', title: 'Trajes de baño para hombre', description: 'Consulta la colección para hombre de Marianela Vieira.' },
   'coleccion-2026': { name: 'Colección 2026', title: 'Colección 2026 de Marianela Vieira', description: 'Conoce la colección 2026 de Marianela Vieira y consulta las prendas publicadas.' },
   novedades: { name: 'Novedades', title: 'Nuevos bikinis y trajes de baño', description: 'Descubre las nuevas prendas publicadas por Marianela Vieira y revisa su disponibilidad.' },
+  'trajes-de-bano-con-short': { name: 'Trajes de baño con short', title: 'Trajes de baño para mujer con short', description: 'Consulta los modelos de traje de baño con short de Marianela Vieira. Revisa por separado las tallas y las características de cada prenda.' },
+  'trajes-de-bano-manga-larga': { name: 'Trajes de baño de manga larga', title: 'Trajes de baño de manga larga para mujer', description: 'Explora los modelos de manga larga publicados por Marianela Vieira y revisa la composición, las tallas y la disponibilidad de cada uno.' },
+  'ropa-fitness': { name: 'Ropa Fitness', title: 'Ropa fitness para mujer', description: 'Revisa las prendas de ropa fitness publicadas por Marianela Vieira, sus medidas y los colores disponibles.' },
   sale: { name: 'Sale', title: 'Ofertas en trajes de baño y ropa de playa', description: 'Consulta las prendas en oferta de Marianela Vieira y el precio vigente de cada modelo.' },
 };
+
+const specialtySlugs = ['trajes-de-bano-con-short', 'trajes-de-bano-manga-larga', 'ropa-fitness'];
 
 const indexablePages: Record<string, [string, string]> = {
   boutiques: ['Tienda de trajes de baño en Santiago de Surco', 'Visita la boutique de Marianela Vieira en Jirón Preciados 145, Santiago de Surco, Lima. Consulta horarios, ubicación y atención personalizada.'],
   'guia-de-tallas': ['Guía de tallas para bikinis y trajes de baño', 'Consulta cómo elegir tu talla de bikini o traje de baño y pide asesoría personalizada a Marianela Vieira.'],
+  'licra-brasilena': ['Licra brasileña en trajes de baño', 'Qué revisar al comparar prendas de licra brasileña, cómo evaluar el ajuste y qué datos confirmar antes de comprar un traje de baño.'],
   'cuidado-de-prendas': ['Cómo cuidar tu bikini o traje de baño', 'Consejos de Marianela Vieira para lavar, secar y guardar tus prendas de baño.'],
   'nuestra-historia': ['Sobre Marianela Vieira', 'Conoce la marca peruana de trajes de baño Marianela Vieira y su experiencia en diseño y confección.'],
   'viajes-grupales': ['Viajes grupales', 'Conoce los viajes grupales de Marianela Vieira.'],
@@ -43,13 +49,20 @@ export function variantPath(product: Product, id: string) {
 }
 
 export function categoryProducts(products: Product[], name: string) {
+  const curatedCollection = [...specialtySlugs, 'hombres'].find((slug) => departmentCopy[slug].name === name);
   return products.filter((product) => {
     if (name === 'Colección 2026') return product.collectionHandles?.includes('coleccion-2026');
     if (name === 'Sale') return product.tag === 'Sale' && product.category !== 'Bikini';
     if (name === 'Novedades') return product.tag === 'Novedades';
-    if (name === 'Hombres') return product.collectionHandles?.includes('hombres');
+    if (curatedCollection) return product.collectionHandles?.includes(curatedCollection) || product.category === name;
     return product.category === name;
   });
+}
+
+export function publishedSpecialtyCollections(products: Product[]) {
+  return specialtySlugs
+    .map((slug) => ({ path: `/collections/${slug}`, ...departmentCopy[slug] }))
+    .filter((collection) => categoryProducts(products, collection.name).some((product) => product.availableForSale !== false));
 }
 
 export type PageMeta = {
@@ -95,7 +108,7 @@ export function getPage(path: string, products: Product[]): PageMeta {
       const items = categoryProducts(products, department.name);
       const image = categories.find((item) => item.name === department.name)?.image;
       return {
-        ...page(`/collections/${categorySlug}`, department.title, department.description, items.length > 0),
+        ...page(`/collections/${categorySlug}`, department.title, department.description, items.some((item) => item.availableForSale !== false)),
         ...(image ? { image, imageAlt: department.name } : {}),
         category: department,
       };
@@ -116,7 +129,7 @@ export function sitemapPages(products: Product[]): { path: string; lastmod?: str
     { path: '/' },
     ...Object.keys(indexablePages).map((slug) => ({ path: `/pages/${slug}` })),
     ...Object.keys(departmentCopy)
-      .filter((slug) => categoryProducts(products, departmentCopy[slug].name).length > 0)
+      .filter((slug) => categoryProducts(products, departmentCopy[slug].name).some((product) => product.availableForSale !== false))
       .map((slug) => ({ path: `/collections/${slug}` })),
     ...products.map((product) => ({ path: productPath(product), lastmod: product.updatedAt })),
   ];

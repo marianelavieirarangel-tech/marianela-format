@@ -4,8 +4,10 @@ const SHOP_DOMAIN = String(process.env.SHOPIFY_STORE_DOMAIN || '')
   .replace(/\/$/, '');
 const STOREFRONT_TOKEN = process.env.SHOPIFY_STOREFRONT_TOKEN;
 
-const createCartMutation = `mutation CreateCart($lines: [CartLineInput!]!) {
-  cartCreate(input: { lines: $lines }) {
+const analyticsKey = 'mv_analytics_client_id';
+
+const createCartMutation = `mutation CreateCart($lines: [CartLineInput!]!, $attributes: [AttributeInput!]) {
+  cartCreate(input: { lines: $lines, attributes: $attributes }) {
     cart { id checkoutUrl }
     userErrors { field message }
   }
@@ -15,10 +17,15 @@ const cartQuery = `query GetCart($cartId: ID!) {
   cart(id: $cartId) {
     id
     checkoutUrl
+    attributes { key value }
     lines(first: 250) {
       nodes { id quantity merchandise { ... on ProductVariant { id } } }
     }
   }
+}`;
+
+const updateAttributesMutation = `mutation UpdateAnalyticsAttribute($cartId: ID!, $attributes: [AttributeInput!]!) {
+  cartAttributesUpdate(cartId: $cartId, attributes: $attributes) { userErrors { message } }
 }`;
 
 const updateLinesMutation = `mutation UpdateLines($cartId: ID!, $lines: [CartLineUpdateInput!]!) {
@@ -59,6 +66,8 @@ export default async function handler(req, res) {
 
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
   const cartId = typeof req.body?.cartId === 'string' ? req.body.cartId : null;
+  const submittedClientId = req.body?.analyticsClientId;
+  const analyticsClientId = typeof submittedClientId === 'string' && /^\d{1,12}\.\d{1,12}$/.test(submittedClientId) ? submittedClientId : '';
   if (!items.length || items.some((item) => typeof item.variantId !== 'string' || !item.variantId || !Number.isInteger(item.quantity) || item.quantity < 1)) {
     return res.status(400).json({ error: 'Debes enviar items con variantId y quantity válidos.' });
   }
@@ -99,9 +108,20 @@ export default async function handler(req, res) {
           lineIds: [...existingByVariant.values()].map((line) => line.id),
         });
       }
+      const attributes = existingCart.attributes ?? [];
+      const previousClientId = attributes.find(({ key }) => key === analyticsKey)?.value || '';
+      if (previousClientId !== analyticsClientId) {
+        const next = [...attributes.filter(({ key }) => key !== analyticsKey), { key: analyticsKey, value: analyticsClientId }];
+        const updated = await shopifyRequest(updateAttributesMutation, { cartId: activeCartId, attributes: next }).catch(() => null);
+        // A stale identifier after consent withdrawal must not reach the next order.
+        const result = updated?.result.data?.cartAttributesUpdate;
+        if ((!updated?.response.ok || updated.result.errors?.length || !result || result.userErrors.length) && previousClientId) {
+          return res.status(410).json({ error: 'Por favor, vuelve a intentar abrir un carrito nuevo.' });
+        }
+      }
       checkoutUrl = existingCart.checkoutUrl;
     } else {
-      const created = await shopifyRequest(createCartMutation, { lines });
+      const created = await shopifyRequest(createCartMutation, { lines, attributes: analyticsClientId ? [{ key: analyticsKey, value: analyticsClientId }] : undefined });
       const userErrors = created.result.data?.cartCreate?.userErrors || [];
       const createdCart = created.result.data?.cart;
       activeCartId = createdCart?.id;
@@ -128,8 +148,9 @@ export default async function handler(req, res) {
           .filter(Boolean)
           .join(',');
         if (pairs) {
-          const cartUrl = `https://${SHOP_DOMAIN}/cart/${pairs}`;
-          return res.status(200).json({ checkoutUrl: cartUrl, cartId: activeCartId });
+          const cartUrl = new URL(`https://${SHOP_DOMAIN}/cart/${pairs}`);
+          if (analyticsClientId) cartUrl.searchParams.set(`attributes[${analyticsKey}]`, analyticsClientId);
+          return res.status(200).json({ checkoutUrl: cartUrl.toString(), cartId: activeCartId });
         }
       } catch (e) {
         console.warn('Fallback cart URL build failed', e);

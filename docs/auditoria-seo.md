@@ -12,7 +12,7 @@ Fecha de la prueba en Lima 9 de diciembre de 2026. Alcance en el frontend person
 | Alta | La interfaz ofrecía tallas y colores, pero el carrito enviaba por defecto el ID de la primera variante. | La selección se cruza con talla, color y stock de Shopify. El carrito envía esa variante y conserva el precio seleccionado. En una ficha agotada no se ofrece agregar al carrito. Se mantienen el endpoint y el checkout de Shopify. |
 | Media | El hero pedía la imagen de 1.920 px también en celular. La segunda imagen del carrusel devolvió HTTP 402 desde Imgix. La imagen principal de viajes pesaba 4.679.540 bytes. | Imágenes responsivas, carga prioritaria del hero, segunda foto alojada en Shopify y diferida. Se optimizó la foto de viajes en WebP a 221.722 bytes, una reducción del 95,3 %. Carrito, búsqueda y favoritos se cargan cuando se abren. |
 | Media | Tallaje, ubicaciones y políticas impedían una lectura contextual desde las fichas. La página de la tienda física tenía `noindex`. | La boutique ahora tiene datos de negocio local con la dirección y los horarios que ya publica la marca. Se agregó un enlace al lugar que usa el mapa existente. Las fichas enlazan a su colección, a los envíos y a modelos relacionados. La guía de tallas incluye instrucciones y enlaces comerciales. |
-| Media | Había dos plazos de devolución publicados. La cabecera indica 30 días y la política de reembolsos indica 14 días. | Se documentó la discrepancia. La política estructurada de devolución y las tarifas de envío quedan pendientes de datos confirmados para que el feed, la ficha y el checkout coincidan. |
+| Media | Había dos plazos de devolución publicados. La cabecera indica 30 días y la política de reembolsos indica 14 días. | La tienda confirmó 14 días para pedidos en Perú, con el producto en su estado original. Se alinearon los avisos y se publicó el marcado de devoluciones en la rama. El perfil de tarifas del checkout aún debe ajustarse a la regla de Lima y provincias. |
 
 Los user-agents simulados confirman que el servidor entregaba el documento vacío en la muestra. La aceptación de solicitudes emitidas por rastreadores verificados y el estado de indexación requieren Search Console, Bing Webmaster Tools o logs del proveedor. El nuevo servidor entrega la misma respuesta comercial a visitantes y rastreadores.
 
@@ -32,7 +32,7 @@ Los user-agents simulados confirman que el servidor entregaba el documento vací
 | Portada sin JavaScript | H1 ausente | Un H1 y catálogo renderizado |
 | Ficha del Bikini Triángulo | HTML general, URL por ID | Un H1, descripción, precio, disponibilidad, imágenes y enlaces en el HTML |
 | Rutas inválidas | 200 HTML general | 404 con `noindex` |
-| Sitemap | 200 HTML general | 14 URL públicas canónicas en el catálogo de prueba |
+| Sitemap | 200 HTML general | 13 URLs públicas canónicas en el catálogo de revisión más reciente |
 | Feed | 200 HTML general | 21 variantes en PEN de 4 productos publicados |
 | Redirecciones | Varios prefijos y IDs respondían con la app general | 308 de categorías antiguas y fichas por ID hacia su ruta canónica |
 | Principal móvil, recursos | Cloudinary 1.920 px, 218.174 bytes en la muestra | Cloudinary 480 px, 20.234 bytes en la muestra. La versión de 1.024 px para pantallas de mayor densidad transfirió 67.964 bytes |
@@ -49,11 +49,11 @@ Una corrida exploratoria de Chromium comparó producción con vista local, ambas
 - Chromium confirmó navegación por enlaces HTML sin JavaScript a 390 y 1.440 px. Con JavaScript, comprobó hidratación, elección de talla, carrito y la entrega del ID de variante al checkout simulado. La API en producción también respondió 200 con una URL de Shopify en un carrito anónimo. Esa respuesta usó el respaldo sin ID de carrito. No se ingresaron datos de pago ni se realizó un cargo.
 - Se analizaron los XML y el JSON-LD. Las 21 URL del feed devolvieron fichas, con datos de oferta y moneda tomados de Shopify. Se revisaron páginas de categorías, una boutique, un enlace antiguo y un 404.
 - Marcado disponible para Product, ProductGroup, Offer, Organization, OnlineStore, ClothingStore y BreadcrumbList. ClothingStore es un tipo de negocio local. No se agregaron GTIN, opiniones, calificaciones ni certificaciones.
-- Quedan por medir INP de campo y puntuaciones de Lighthouse en un despliegue de revisión con un entorno estable. La muestra de laboratorio no valida Core Web Vitals reales. Se recomienda contrastar con CrUX cuando tenga volumen e inspeccionar páginas publicadas en Search Console.
+- El seguimiento incluye Lighthouse 13.8 y una muestra de eventos de interacción detallados abajo. Queda pendiente la medición de campo con CrUX y la verificación de indexación en Search Console después de publicar.
 
 ## Priorización comercial en Perú
 
-La priorización considera la intención, los productos publicados y la cobertura de venta. Los términos son hipótesis cualitativas. No hay volúmenes ni estimaciones de tráfico verificados en esta auditoría.
+La priorización considera la intención, los productos publicados y la cobertura de venta. La muestra de autocompletado consultada con idioma español y país Perú devolvió «bikinis lima peru», «bikinis mujer lima», «tienda de bikinis lima» y «trajes de baño enterizos para mujer». «Tienda de trajes de baño Surco» no devolvió sugerencias en esa consulta. La página local conserva prioridad por la presencia física verificada en la web. El autocompletado sirve como señal cualitativa. Los volúmenes y el rendimiento por consulta quedan pendientes de Search Console. También aparecieron «trajes de baño con short para mujer», «trajes de baño manga larga mujer», «trajes de baño para niños con protección UV Perú» y «trajes de baño tallas grandes mujer». La prueba de «bikinis licra brasileña», «ropa fitness mujer Perú» y «trajes de baño personalizados Lima» no devolvió sugerencias. Las categorías que requieren inventario o especificaciones se mantendrán fuera de la indexación hasta contar con esa evidencia.
 
 | Prioridad | Intención | Página o criterio |
 | --- | --- | --- |
@@ -65,20 +65,35 @@ La priorización considera la intención, los productos publicados y la cobertur
 | Según inventario | Reductores, manga larga, con short, tallas grandes, infantil y ropa fitness | Crear colecciones específicas cuando Shopify tenga productos representativos y una descripción útil. La oferta o el inventario de estas líneas no quedaron confirmados. |
 | Según evidencia | Protección UV, resistencia al cloro, prendas a medida y recomendaciones por preferencia | Requieren especificaciones o servicio verificados. Publicar guías con ejemplos reales, medidas o fichas técnicas antes de crear categorías. |
 
-La política existente comunica envíos a todo el Perú. Arequipa, Chiclayo, Trujillo, Piura y Cusco se pueden mencionar en la página de envíos cuando existan plazos o condiciones confirmados para esos destinos. Usar la página de tienda para atención en Surco. Mostrar el recojo solo cuando la opción esté disponible en Shopify.
+La política describe envíos por Shalom con pago contra entrega en provincias, por DHL fuera del país y envío gratis desde S/ 159 en Lima Metropolitana. La ficha enlaza a los envíos y devoluciones. La guía de licra brasileña conecta tallas, cuidados y categorías. Usar la página de tienda para atención en Surco. Mostrar el recojo solo cuando la opción esté disponible en Shopify.
 
 ## Medición y configuración pendiente
 
 1. Autorizar el despliegue y validar en Vercel con el dominio de Shopify, el token Storefront vigente y las variables ya configuradas. Antes de cambiar producción, probar el paquete de Build Output API con los endpoints de boletín, variantes, inventario, webhooks y checkout de revisión.
 2. Verificar la propiedad `marianelavieira.com` en Search Console y en Bing Webmaster Tools. Enviar el sitemap e inspeccionar portada, categoría y producto. Revisar cobertura, canónicas y rastreo real.
-3. Configurar `VITE_GA4_MEASUREMENT_ID` con la propiedad existente. El código deja preparados `view_item_list`, `select_item`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart` y `begin_checkout`. Configurar los eventos del checkout Shopify mediante la integración de eventos de cliente, verificando el consentimiento y el cruce de dominios. Emitir `purchase` cuando se confirme el pago y deduplicar con el ID de transacción. Falta configurar y comprobar `add_shipping_info`, `add_payment_info` y `purchase` con una orden de prueba autorizada. GTM es opcional y no se debe añadir si duplica eventos.
-4. Verificar dominio y cuenta de Merchant Center. Conectar `/merchant-feed.xml` como fuente de actualización y revisar alertas por disponibilidad, políticas y atributos de moda. Confirmar la política y tarifas reales de envío y devolución antes de publicar MerchantReturnPolicy u OfferShippingDetails. Mantener los identificadores de producto que Shopify tenga. Los GTIN ausentes requieren confirmar con fabricación si existe un identificador comercial asignado.
+3. Configurar `VITE_GA4_MEASUREMENT_ID` con la propiedad GA4, el pixel de checkout y el webhook `orders/paid`. La implementación cubre los diez eventos solicitados. Se probó consentimiento y revocación con Google simulado. También se verificó el rechazo de una firma inválida y que un pedido autorizado, pendiente o de prueba no se registra como compra. La comprobación real requiere una propiedad configurada y una compra de prueba autorizada. [Guía de conexión](google-y-checkout.md)
+4. Verificar dominio y cuenta de Merchant Center. Conectar `/merchant-feed.xml` como fuente y corregir las alertas de catálogo. Configurar el envío por zonas en la cuenta cuando el checkout coincida con la política. Google Search admite regiones de envío en Estados Unidos, Australia y Japón, por lo que trasladar un importe de cero a todo Perú en el marcado de una oferta sería incorrecto. La política de devolución nacional ya figura como `MerchantReturnPolicy`. Mantener los identificadores verificados en Shopify.
 5. Confirmar horarios, recojo y vigencia del perfil de negocio en Google. La dirección y el teléfono provienen de las páginas públicas de la marca. El acceso externo a la ficha de Google Maps solicitó verificación en el entorno, por lo que no se validó su titularidad.
 6. Si se renombra un *handle* que ya esté indexado, conservar la redirección del enlace anterior. El frontend ya redirige los IDs históricos y los prefijos antiguos, pero no importa las redirecciones personalizadas de Shopify en esta versión.
 
+## Seguimiento de rendimiento y envío
+
+Lighthouse 13.8, en Chromium con recursos remotos recuperados a través del proxy verificado del entorno. Una corrida por escenario, comparando la portada pública con la compilación de revisión. Los datos son de laboratorio.
+
+| Escenario | Rendimiento | SEO | LCP | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| Móvil, público | 70 | 91 | 6,23 s | 0,0014 |
+| Móvil, revisión | 93 | 100 | 2,43 s | 0,0009 |
+| Escritorio, público | 98 | 92 | 1,13 s | 0,0028 |
+| Escritorio, revisión | 100 | 100 | 0,71 s | 0,0027 |
+
+Event Timing registró cinco interacciones por dispositivo al elegir talla, agregar al carrito, cambiar cantidad y cerrar la bolsa. La interacción más lenta fue de **48 ms** a 390 px con CPU a 4× más lenta y **40 ms** a 1.440 px. Esta muestra de interacción sirve como aproximación de laboratorio. El INP de campo requiere datos reales de usuarias.
+
+El perfil general de Shopify se consultó sin modificarlo. La zona `Domestic` abarca todo el Perú, con tarifa estándar de **S/ 14** y otra tarifa de **S/ 0 desde S/ 159**. La zona internacional tiene una tarifa plana de **S/ 65** bajo el nombre «International». La configuración no distingue Shalom ni DHL en las opciones observadas. Para aplicar las condiciones comunicadas al cobrar, hay que ajustar las zonas, confirmar la tarifa de Lima por debajo de S/ 159, precisar cómo se cobra contra entrega y verificar los destinos internacionales. No se cambió el cobro del checkout en esta rama.
+
 ## Plan a 30, 60 y 90 días
 
-- **30 días.** Revisar el despliegue, resolver la política de devoluciones, verificar Search Console y configurar GA4 y Merchant Center. Establecer una línea base de impresiones, clics, canónicas válidas y ventas confirmadas. Mejorar las cuatro fichas actuales con medidas, materiales verificados y texto alternativo real.
+- **30 días.** Revisar el despliegue, alinear los cargos del checkout, verificar Search Console y configurar GA4 y Merchant Center. Establecer una línea base de impresiones, clics, canónicas válidas y ventas confirmadas. Mejorar las cuatro fichas actuales con medidas, materiales verificados y texto alternativo real.
 - **60 días.** Revisar consultas y páginas que ya tienen impresiones. Mejorar títulos con bajo CTR cuando coincidan con la intención observada. Publicar una guía de ajuste y otra de cuidado con experiencia de la marca, fotos propias y enlaces a las fichas. Revisar errores del feed y abandono entre selección de talla y checkout.
 - **90 días.** Expandir solo las colecciones que tengan demanda comprobada y suficiente inventario. Comparar rendimiento orgánico por categoría y conversión a compra pagada. Revisar resultados locales en Surco y segmentar Lima y provincias según ventas y tiempos reales de entrega.
 

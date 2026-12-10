@@ -1,3 +1,5 @@
+import { domesticReturnDays, freeLimaShippingMinimum } from '@/lib/store-policy';
+
 export type LanguageCode = 'pt' | 'en' | 'es' | 'fr' | 'it' | 'de' | 'nl';
 
 export const languageOptions: LanguageCode[] = ['pt', 'en', 'es', 'fr', 'it', 'de', 'nl'];
@@ -55,7 +57,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   es: {
     collection: 'Colección 2026', women: 'Mujeres', groupTrips: 'Viajes Grupales', sale: 'Sale',
     discoverCollection: 'Descubrir Colección', exploreCategories: 'Explorar Categorías', scroll: 'Scroll',
-    freeShipping: 'Envío gratis por compras superiores a S/ 120', freeReturns: 'Devoluciones gratuitas en 30 días',
+    freeShipping: `Envío gratis en Lima Metropolitana desde S/ ${freeLimaShippingMinimum}`, freeReturns: `Devoluciones en Perú hasta ${domesticReturnDays} días`,
     newCollection: 'Nueva colección — Primavera 2026', footerDescription: 'Innovación, diseño y sofisticación en cada pieza de ropa de baño. Celebramos la autenticidad de cada silueta.',
     whatsappSupport: 'Soporte por WhatsApp', allRightsReserved: 'Todos los derechos reservados',
     collectionsLabel: 'Nuestras Colecciones', discoverCategories: 'Descubre nuestras categorías', piecesTitle: 'Piezas que enamoran',
@@ -66,7 +68,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   en: {
     collection: 'Collection 2026', women: 'Women', groupTrips: 'Group Trips', sale: 'Sale',
     discoverCollection: 'Discover Collection', exploreCategories: 'Explore Categories', scroll: 'Scroll',
-    freeShipping: 'Free shipping on orders over $120', freeReturns: 'Free returns within 30 days',
+    freeShipping: `Free shipping in Metropolitan Lima from S/ ${freeLimaShippingMinimum}`, freeReturns: `${domesticReturnDays}-day returns within Peru`,
     newCollection: 'New collection — Spring 2026', footerDescription: 'Innovation, design, and sophistication in every swimwear piece. Celebrating the authenticity of every silhouette.',
     whatsappSupport: 'WhatsApp Support', allRightsReserved: 'All rights reserved',
     collectionsLabel: 'Our Collections', discoverCategories: 'Discover our categories', piecesTitle: 'Pieces to fall in love with',
@@ -77,7 +79,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   pt: {
     collection: 'Coleção 2026', women: 'Mulheres', groupTrips: 'Viagens em Grupo', sale: 'Sale',
     discoverCollection: 'Descobrir Coleção', exploreCategories: 'Explorar Categorias', scroll: 'Rolar',
-    freeShipping: 'Frete grátis em compras acima de $120', freeReturns: 'Devoluções gratuitas em 30 dias',
+    freeShipping: `Frete grátis em Lima Metropolitana a partir de S/ ${freeLimaShippingMinimum}`, freeReturns: `Devoluções no Peru em até ${domesticReturnDays} dias`,
     newCollection: 'Nova coleção — Primavera 2026', footerDescription: 'Inovação, design e sofisticação em cada peça de moda praia. Celebramos a autenticidade de cada silhueta.',
     whatsappSupport: 'Suporte pelo WhatsApp', allRightsReserved: 'Todos os direitos reservados',
     collectionsLabel: 'Nossas Coleções', discoverCategories: 'Descubra nossas categorias', piecesTitle: 'Peças para se apaixonar',
@@ -88,7 +90,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   fr: {
     collection: 'Collection 2026', women: 'Femmes', groupTrips: 'Voyages en groupe', sale: 'Sale',
     discoverCollection: 'Découvrir la collection', exploreCategories: 'Explorer les catégories', scroll: 'Défiler',
-    freeShipping: 'Livraison offerte dès 120 $', freeReturns: 'Retours gratuits sous 30 jours',
+    freeShipping: `Livraison offerte à Lima métropolitaine dès S/ ${freeLimaShippingMinimum}`, freeReturns: `Retours au Pérou sous ${domesticReturnDays} jours`,
     newCollection: 'Nouvelle collection — Printemps 2026', footerDescription: 'Innovation, design et sophistication dans chaque pièce de maillots de bain. Nous célébrons l’authenticité de chaque silhouette.',
     whatsappSupport: 'Assistance WhatsApp', allRightsReserved: 'Tous droits réservés',
     collectionsLabel: 'Nos collections', discoverCategories: 'Découvrez nos catégories', piecesTitle: 'Des pièces à aimer',
@@ -99,7 +101,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   it: {
     collection: 'Collezione 2026', women: 'Donne', groupTrips: 'Viaggi di gruppo', sale: 'Sale',
     discoverCollection: 'Scopri la collezione', exploreCategories: 'Esplora le categorie', scroll: 'Scorri',
-    freeShipping: 'Spedizione gratuita per ordini oltre $120', freeReturns: 'Resi gratuiti entro 30 giorni',
+    freeShipping: `Spedizione gratuita a Lima Metropolitana da S/ ${freeLimaShippingMinimum}`, freeReturns: `Resi in Perù entro ${domesticReturnDays} giorni`,
     newCollection: 'Nuova collezione — Primavera 2026', footerDescription: 'Innovazione, design e raffinatezza in ogni capo beachwear. Celebriamo l’autenticità di ogni silhouette.',
     whatsappSupport: 'Supporto WhatsApp', allRightsReserved: 'Tutti i diritti riservati',
     collectionsLabel: 'Le nostre collezioni', discoverCategories: 'Scopri le nostre categorie', piecesTitle: 'Capi da amare',
@@ -110,7 +112,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   de: {
     collection: 'Kollektion 2026', women: 'Damen', groupTrips: 'Gruppenreisen', sale: 'Sale',
     discoverCollection: 'Kollektion entdecken', exploreCategories: 'Kategorien entdecken', scroll: 'Scrollen',
-    freeShipping: 'Kostenloser Versand ab $120', freeReturns: 'Kostenlose Rückgabe innerhalb von 30 Tagen',
+    freeShipping: `Kostenloser Versand in Lima Metropolitana ab S/ ${freeLimaShippingMinimum}`, freeReturns: `Rückgabe in Peru innerhalb von ${domesticReturnDays} Tagen`,
     newCollection: 'Neue Kollektion — Frühling 2026', footerDescription: 'Innovation, Design und Raffinesse in jedem Bademodenstück. Wir feiern die Authentizität jeder Silhouette.',
     whatsappSupport: 'WhatsApp-Support', allRightsReserved: 'Alle Rechte vorbehalten',
     collectionsLabel: 'Unsere Kollektionen', discoverCategories: 'Entdecke unsere Kategorien', piecesTitle: 'Stücke zum Verlieben',
@@ -121,7 +123,7 @@ const translations: Record<LanguageCode, Record<TranslationKey, string>> = {
   nl: {
     collection: 'Collectie 2026', women: 'Dames', groupTrips: 'Groepsreizen', sale: 'Sale',
     discoverCollection: 'Ontdek de collectie', exploreCategories: 'Categorieën ontdekken', scroll: 'Scrollen',
-    freeShipping: 'Gratis verzending vanaf $120', freeReturns: 'Gratis retourneren binnen 30 dagen',
+    freeShipping: `Gratis bezorging in Lima Metropolitana vanaf S/ ${freeLimaShippingMinimum}`, freeReturns: `Retourneren in Peru binnen ${domesticReturnDays} dagen`,
     newCollection: 'Nieuwe collectie — Lente 2026', footerDescription: 'Innovatie, design en verfijning in elk badmode-item. We vieren de authenticiteit van elk silhouet.',
     whatsappSupport: 'WhatsApp-support', allRightsReserved: 'Alle rechten voorbehouden',
     collectionsLabel: 'Onze collecties', discoverCategories: 'Ontdek onze categorieën', piecesTitle: 'Stukken om van te houden',

@@ -306,7 +306,7 @@ export default function ProductDetail({
 
             <div className="flex flex-wrap gap-4 text-sm">
               <Link to={productCategoryPath(product)} className="underline underline-offset-4">Ver más de {product.category}</Link>
-              <Link to="/policies/envios-y-devoluciones" className="underline underline-offset-4">Envíos en el Perú</Link>
+              <Link to="/policies/envios-y-devoluciones" className="underline underline-offset-4">Envíos y devoluciones</Link>
             </div>
             {related.length > 0 && (
               <section className="mt-8 border-t border-ink-200 pt-5">

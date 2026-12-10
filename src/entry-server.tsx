@@ -12,7 +12,7 @@ const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
 
 const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-function metaTags(page: PageMeta) {
+function metaTags(page: PageMeta, googleVerification?: string) {
   const tags = [
     ['name', 'description', page.description],
     ['name', 'robots', page.index ? 'index, follow' : 'noindex, follow'],
@@ -32,12 +32,14 @@ function metaTags(page: PageMeta) {
   return [
     `<title>${html(page.title)}</title>`,
     `<link rel="canonical" href="${html(siteOrigin + page.path)}">`,
+    ...(googleVerification && /^[a-zA-Z0-9_-]{8,160}$/.test(googleVerification)
+      ? [`<meta name="google-site-verification" content="${googleVerification}">`] : []),
     ...tags.map(([key, name, value]) => `<meta ${key}="${name}" content="${html(value)}">`),
     ...(page.index ? [`<script type="application/ld+json" id="structured-data">${safeJson(structuredData(page))}</script>`] : []),
   ].join('\n');
 }
 
-export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse, template: string) {
+export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse, template: string, googleVerification?: string) {
   const products = mapShopifyCatalog(catalog).filter((product) => !hiddenCategoryNames.has(product.category));
   if (request.pathname === '/sitemap.xml') {
     const entries = sitemapPages(products).map(({ path, lastmod }) =>
@@ -83,7 +85,7 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
     status: page.status,
     contentType: 'text/html; charset=utf-8',
     body: template
-      .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page))
+      .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page, googleVerification))
       .replace('<body>', () => `<body data-server-path="${html(page.path)}">`)
       .replace('<div id="root"></div>', () => `<div id="root">${content}</div><script type="application/json" id="initial-catalog">${safeJson(products)}</script>`),
   };

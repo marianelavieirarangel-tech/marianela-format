@@ -21,7 +21,7 @@ import { type CurrencyCode } from '@/lib/currency';
 import { type LanguageCode, languageOptions } from '@/lib/language';
 import { createShopifyCheckout, fetchShopifyProducts } from '@/lib/shopify';
 
-import { categoryProducts, getPage, siteOrigin } from '@/lib/seo';
+import { categoryProducts, getPage, publishedSpecialtyCollections, siteOrigin } from '@/lib/seo';
 import { analyticItem, track } from '@/lib/analytics';
 import { checkoutVariant, selectVariant } from '@/lib/variants';
 
@@ -304,6 +304,7 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
     },
   };
 
+  const specialtyCollections = publishedSpecialtyCollections(catalogProducts);
   const homeContent = (
     <>
       {catalogError && (
@@ -313,6 +314,9 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
       )}
       <Hero language={language} />
       <CategoryGrid language={language} />
+      {specialtyCollections.length > 0 && <nav aria-label="Colecciones especializadas" className="mx-auto flex max-w-7xl flex-wrap gap-5 px-6 py-6 text-sm">
+        {specialtyCollections.map((collection) => <Link key={collection.path} className="underline underline-offset-4" to={collection.path}>{collection.name}</Link>)}
+      </nav>}
       <FeaturedProducts language={language} products={catalogProducts} currency={currency} onQuickAdd={openQuickAdd} onToggleWishlist={toggleWishlist} wishlist={wishlist} />
       <EditorialBanner language={language} />
     </>
@@ -427,7 +431,7 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
         }}
       />}
       </Suspense>
-      {!checkoutOpen && location.pathname === '/' && <CookiePreferences />}
+      {!checkoutOpen && <CookiePreferences />}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export type Product = {
     image?: string;
   }[];
   name: string;
-  category: 'Bikini' | 'Traje de Baño' | 'Tankini' | 'Trikini' | 'Kids' | 'Fuera del Agua' | 'Accesorios';
+  category: 'Bikini' | 'Traje de Baño' | 'Tankini' | 'Trikini' | 'Kids' | 'Fuera del Agua' | 'Accesorios' | 'Ropa Fitness';
   price: number;
   originalPrice?: number;
   image: string;
@@ -91,6 +91,7 @@ export const categorySlugs: Record<string, string> = {
   Accesorios: 'accesorios',
   Novedades: 'novedades',
   Sale: 'sale',
+  'Ropa Fitness': 'ropa-fitness',
 };
 
 export const hiddenCategoryNames = new Set(['Lencería', 'Loungewear', 'Trikini']);

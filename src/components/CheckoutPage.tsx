@@ -24,25 +24,10 @@ export default function CheckoutPage({ items, currency, onClose, onUpdateQty, on
   const [country, setCountry] = useState('');
   const [zipCode, setZipCode] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<'shipping' | 'pickup'>('shipping');
-  const [promoCode, setPromoCode] = useState('');
-  const [discount, setDiscount] = useState(0);
   const [checkoutError, setCheckoutError] = useState('');
 
   const isLimaLocal = city.toLowerCase() === 'lima' && country.toLowerCase() === 'perú';
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const shipping = deliveryMethod === 'pickup' ? 0 : subtotal > 159 ? 0 : 25;
-  const total = subtotal - discount + shipping;
-
-  const handleApplyPromo = () => {
-    // Simulación de código de descuento
-    if (promoCode.toLowerCase() === 'marianela20') {
-      setDiscount(subtotal * 0.2);
-    } else {
-      alert('Código de descuento inválido');
-      setDiscount(0);
-    }
-  };
-
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError('');
@@ -118,7 +103,7 @@ export default function CheckoutPage({ items, currency, onClose, onUpdateQty, on
                           className="w-4 h-4"
                         />
                         <span className="text-sm text-ink-900">
-                          Envío a Domicilio <span className="text-ink-400">({shipping > 0 ? `S/ ${shipping}` : 'Gratis'})</span>
+                          Envío a domicilio <span className="text-ink-400">(según destino)</span>
                         </span>
                       </label>
                       <label className="flex items-center gap-3 cursor-pointer">
@@ -321,51 +306,15 @@ export default function CheckoutPage({ items, currency, onClose, onUpdateQty, on
                 ))}
               </div>
 
-              {/* Código de Descuento */}
-              <div className="mb-6 pb-6 border-b border-ink-200">
-                <label className="text-xs font-medium text-ink-900 mb-2 block uppercase tracking-widest">
-                  Código de Descuento
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value)}
-                    placeholder="Ingresa código"
-                    className="flex-1 px-3 py-2 border border-ink-200 text-sm focus:border-blush-500 focus:outline-none"
-                  />
-                  <button
-                    onClick={handleApplyPromo}
-                    className="px-4 py-2 bg-ink-900 text-sand-50 text-xs font-medium uppercase tracking-widest hover:bg-blush-500 transition-colors"
-                  >
-                    Aplicar
-                  </button>
-                </div>
-              </div>
+              <p className="mb-6 border-b border-ink-200 pb-6 text-sm text-ink-600">
+                El costo de envío y los descuentos se calculan en el checkout de Shopify.
+              </p>
 
               {/* Totales */}
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-ink-600">Subtotal</span>
                   <span className="font-medium text-ink-900">{formatPrice(subtotal, currency)}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between text-sm text-blush-600">
-                    <span>Descuento</span>
-                    <span>-{formatPrice(discount, currency)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-sm border-t border-ink-200 pt-3">
-                  <span className="text-ink-600">
-                    {deliveryMethod === 'pickup' 
-                      ? 'Retiro en Tienda (Gratis)' 
-                      : `Envío ${shipping === 0 ? '(Gratis)' : ''}`}
-                  </span>
-                  <span className="font-medium text-ink-900">{formatPrice(shipping, currency)}</span>
-                </div>
-                <div className="flex justify-between text-lg font-medium border-t border-ink-200 pt-3">
-                  <span className="text-ink-900">Total</span>
-                  <span className="text-ink-900">{formatPrice(total, currency)}</span>
                 </div>
               </div>
             </div>

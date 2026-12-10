@@ -1,3 +1,4 @@
+import { domesticReturnDays, returnsPolicyPath } from '@/lib/store-policy';
 import { formatProductName, type Product } from '@/data/catalog';
 import { getPage, productCategoryPath, siteOrigin, storeMaps, storeName, storePhone, variantPath, type PageMeta } from '@/lib/seo';
 
@@ -8,6 +9,16 @@ const organization = {
   url: siteOrigin,
   logo: `${siteOrigin}/marianela-logo.png`,
   sameAs: ['https://www.instagram.com/marianela_official/'],
+  hasMerchantReturnPolicy: {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'PE',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: domesticReturnDays,
+    returnMethod: ['https://schema.org/ReturnByMail', 'https://schema.org/ReturnInStore'],
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+    refundType: 'https://schema.org/FullRefund',
+    merchantReturnLink: siteOrigin + returnsPolicyPath,
+  },
 };
 
 export function structuredData(page: PageMeta) {

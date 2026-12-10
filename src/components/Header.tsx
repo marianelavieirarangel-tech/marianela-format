@@ -117,7 +117,7 @@ export default function Header({
     <>
       {/* Announcement bar */}
       <div className="fixed left-0 right-0 top-0 z-[1100] bg-ink-900 text-sand-100 overflow-hidden">
-        <div className={`py-2.5 text-[11px] tracking-widest uppercase font-light text-center ${
+        <div className={`whitespace-nowrap py-2.5 text-[8px] tracking-wider uppercase font-light text-center sm:text-[11px] sm:tracking-widest ${
           isVisible ? 'fade-in' : 'fade-out'
         }`}>
           {announcementMessages[currentMessageIndex]}

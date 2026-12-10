@@ -1,3 +1,4 @@
+import { domesticReturnDays, freeLimaShippingMinimum, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
 import { storeMaps, storePhone } from '@/lib/seo';
 import { useLocation } from 'react-router-dom';
 
@@ -11,7 +12,7 @@ const pageContent: Record<string, { title: string; intro: string; sections: stri
   'envios-y-devoluciones': {
     title: 'Envíos y Devoluciones',
     intro: 'Queremos que recibir tu pieza Marianela Vieira sea una experiencia sencilla y cuidada.',
-    sections: ['Realizamos envíos a todo el Perú. El tiempo y costo de entrega se calculan al finalizar la compra según tu ubicación.', 'Si necesitas gestionar un cambio o devolución, contáctanos dentro de los 30 días posteriores a la entrega. La pieza debe conservar sus etiquetas y estar sin uso.'],
+    sections: ['Realizamos envíos a todo el Perú. El tiempo y costo de entrega se calculan al finalizar la compra según tu ubicación.', `Para pedidos en Perú, solicita la devolución hasta ${domesticReturnDays} días calendario después de recibir la prenda. Debe estar en el mismo estado en el que la recibiste.`],
   },
   'guia-de-tallas': {
     title: 'Guía de Tallas',
@@ -22,6 +23,15 @@ const pageContent: Record<string, { title: string; intro: string; sections: stri
     title: 'Cuidado de Prendas',
     intro: 'Cuida cada pieza para conservar su forma, color y textura.',
     sections: ['Lava a mano con agua fría y un detergente suave. No uses lejía ni suavizante.', 'Deja secar a la sombra, sin retorcer la prenda. Evita el contacto con superficies ásperas y productos bronceadores.'],
+  },
+  'licra-brasilena': {
+    title: 'Cómo elegir un traje de baño de licra brasileña',
+    intro: 'En Marianela Vieira usamos principalmente licra brasileña en nuestras prendas de baño. Al elegir un modelo, revisa la composición de esa pieza y cómo se ajusta a tu cuerpo.',
+    sections: [
+      'Prueba el ajuste al sentarte y al levantar los brazos. La prenda debe acompañar el movimiento sin deslizarse ni comprimir. En un enterizo, revisa también el largo del torso.',
+      'Si vas a usar la prenda con frecuencia en piscina, pide la ficha del modelo antes de elegir. La denominación de la tela por sí sola no indica resistencia al cloro ni certificación de protección UV.',
+      'Después de cada uso, enjuaga con agua fría para retirar sal o cloro. Sigue la etiqueta de cuidado y deja secar a la sombra antes de guardarla.',
+    ],
   },
   'preguntas-frecuentes': {
     title: 'Preguntas Frecuentes',
@@ -180,7 +190,7 @@ const termsSections: LegalSection[] = [
   {
     title: '5. Derecho de desistimiento y cambios',
     paragraphs: [
-      'Conforme a la normativa de protección al consumidor, el Cliente cuenta con el plazo aplicable desde la recepción del Producto para solicitar cambios o devoluciones, siempre que la prenda se encuentre en perfecto estado, sin uso y con sus etiquetas originales.',
+      `Para pedidos entregados en Perú, puedes solicitar un cambio o devolución hasta ${domesticReturnDays} días calendario después de recibir el producto, siempre que la prenda esté en el mismo estado en que la recibiste, sin uso y con sus etiquetas originales.`,
     ],
   },
   {
@@ -266,8 +276,8 @@ const legalNoticeSections: LegalSection[] = [
 
 const refundSections: LegalSection[] = [
   {
-    title: '1. Derecho de desistimiento y plazos',
-    paragraphs: ['Conforme a la normativa de protección al consumidor, el Cliente puede solicitar la devolución o cambio de un producto dentro de un plazo máximo de 14 días calendario contados desde la recepción de la mercancía.'],
+    title: '1. Plazo y condiciones para pedidos en Perú',
+    paragraphs: [`Tienes ${domesticReturnDays} días calendario desde que recibes tu pedido para solicitar un cambio o devolución. Entrega el producto completo y en el mismo estado en el que lo recibiste.`],
   },
   {
     title: '2. Condiciones esenciales de higiene',
@@ -288,6 +298,14 @@ const refundSections: LegalSection[] = [
 
 const shippingSections: LegalSection[] = [
   {
+    title: 'Destinos y modalidades de envío',
+    bullets: [
+      `Lima Metropolitana: envío gratis para compras desde S/ ${freeLimaShippingMinimum}.`,
+      'Provincias: enviamos por Shalom con pago contra entrega.',
+      'Internacional: enviamos por DHL. Consulta el costo y el plazo según tu destino.',
+    ],
+  },
+  {
     title: '1. Estado de envío',
     paragraphs: ['Al finalizar la preparación del pedido, recibirás un correo electrónico confirmando que ha sido procesado y entregado al operador logístico o courier. Cuando la empresa de mensajería se haga cargo del paquete, recibirás una notificación con los detalles y el enlace de seguimiento.'],
   },
@@ -297,7 +315,7 @@ const shippingSections: LegalSection[] = [
   },
   {
     title: '3. Plazos de procesamiento y envío',
-    bullets: ['Los pedidos se procesarán dentro de las 48 horas hábiles posteriores a la confirmación del pago a través de Izipay.', 'El procesamiento se realiza de lunes a viernes en horario de oficina. Los pedidos realizados durante fines de semana o feriados se procesarán a partir del siguiente día hábil por la mañana.', 'Los plazos de entrega varían según el courier asignado y el destino dentro del Perú, incluyendo Lima Metropolitana, Callao y provincias.'],
+    bullets: ['Cuando el pedido se paga en línea, lo procesamos dentro de las 48 horas hábiles posteriores a la confirmación del pago.', 'El procesamiento se realiza de lunes a viernes en horario de oficina. Los pedidos realizados durante fines de semana o feriados se procesarán a partir del siguiente día hábil por la mañana.', 'Los plazos de entrega varían según el courier asignado y el destino dentro del Perú, dentro y fuera del Perú.'],
   },
   {
     title: '4. Recepción y entrega autorizada',
@@ -528,7 +546,12 @@ export default function InfoPage() {
   }
 
   if (slug === 'envios-y-devoluciones') {
-    return <LegalDocument title="Política de Envíos" intro="Información sobre el procesamiento, seguimiento, entrega y retiro de pedidos de Marianela Vieira." sections={shippingSections} />;
+    return <>
+      <LegalDocument title="Envíos y devoluciones" intro={`Consulta las modalidades de envío. Para pedidos en Perú puedes solicitar una devolución hasta ${domesticReturnDays} días después de la entrega si la prenda conserva su estado original.`} sections={shippingSections} />
+      <p className="mx-auto max-w-4xl px-6 pb-12 text-sm">
+        <a className="underline underline-offset-4" href={returnsPolicyPath}>Consultar la política de devoluciones completa</a>
+      </p>
+    </>;
   }
 
   if (slug === 'guia-de-tallas') {
@@ -549,10 +572,29 @@ export default function InfoPage() {
           Soporte por WhatsApp
         </a>
         <div className="mt-8 flex flex-wrap gap-4 text-sm">
+          <a className="underline underline-offset-4" href={shippingPolicyPath}>Ver condiciones de envío</a>
           <a className="underline underline-offset-4" href="/collections/bikinis">Ver bikinis</a>
           <a className="underline underline-offset-4" href="/collections/trajes-de-bano">Ver trajes de baño enterizos</a>
           <a className="underline underline-offset-4" href="/pages/cuidado-de-prendas">Cómo cuidar tu traje de baño</a>
+          <a className="underline underline-offset-4" href="/pages/licra-brasilena">Guía de licra brasileña</a>
         </div>
+      </section>
+    );
+  }
+
+  if (slug === 'licra-brasilena' || slug === 'cuidado-de-prendas') {
+    return (
+      <section className="mx-auto max-w-3xl px-6 py-16 lg:px-10 lg:py-24">
+        <h1 className="mb-6 font-serif text-4xl font-light tracking-wide text-ink-900">{content.title}</h1>
+        <p className="mb-8 text-lg leading-relaxed text-ink-700">{content.intro}</p>
+        <div className="space-y-5 text-base leading-relaxed text-ink-700">
+          {content.sections.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </div>
+        <nav className="mt-10 flex flex-wrap gap-5 text-sm" aria-label="Guías y colecciones">
+          <a className="underline underline-offset-4" href="/pages/guia-de-tallas">Consultar guía de tallas</a>
+          <a className="underline underline-offset-4" href="/collections/bikinis">Ver bikinis</a>
+          <a className="underline underline-offset-4" href="/collections/trajes-de-bano">Ver enterizos</a>
+        </nav>
       </section>
     );
   }

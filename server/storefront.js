@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const result = storefrontResponse(url, await getCatalog(), await template);
+    const result = storefrontResponse(url, await getCatalog(), await template, process.env.GOOGLE_SITE_VERIFICATION);
     if (result.location) {
       res.setHeader('Location', result.location);
       return res.status(result.status).end();
