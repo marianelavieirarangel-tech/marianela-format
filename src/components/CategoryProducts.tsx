@@ -11,6 +11,7 @@ import { optimizeImageUrl } from '@/lib/images';
 type Props = {
   products: Product[];
   categoryName: string;
+  collectionHandle?: string;
   description: string;
   currency: CurrencyCode;
   onToggleWishlist: (productId: string) => void;
@@ -30,6 +31,7 @@ function getProductBadge(product: Product) {
 
 export default function CategoryProducts({
   categoryName,
+  collectionHandle,
   description,
   products,
   currency,
@@ -44,7 +46,7 @@ export default function CategoryProducts({
 
   const filtered = useMemo(
     () =>
-      categoryProducts(products, categoryName)
+      categoryProducts(products, categoryName, collectionHandle)
         .filter((product) => {
           if (activeFilter === 'Todos') return true;
           return product.tag === activeFilter;
@@ -54,7 +56,7 @@ export default function CategoryProducts({
           if (sortBy === 'price-desc') return b.price - a.price;
           return 0;
         }),
-    [activeFilter, categoryName, products, sortBy],
+    [activeFilter, categoryName, collectionHandle, products, sortBy],
   );
   const isEmptyCollection = categoryName === 'Colección 2026' && filtered.length === 0;
 

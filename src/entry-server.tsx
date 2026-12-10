@@ -4,6 +4,7 @@ import App from '@/App';
 import { formatProductName, hiddenCategoryNames } from '@/data/catalog';
 import { mapShopifyCatalog, type ShopifyCatalogResponse } from '@/lib/shopify';
 import { getPage, siteOrigin, sitemapPages, storeName, variantPath, type PageMeta } from '@/lib/seo';
+import { merchantAttributes, variantIdentifiers, variantOriginalPrice } from '@/lib/merchant';
 import { structuredData } from '@/lib/structured-data';
 
 const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
@@ -47,19 +48,25 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
     return { status: 200, contentType: 'application/xml; charset=utf-8', body: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join('')}</urlset>` };
   }
   if (request.pathname === '/merchant-feed.xml') {
-    const entries = products.flatMap((product) => (product.variants ?? []).filter((variant) => variant.currency === 'PEN' && Number.isFinite(variant.price)).map((variant) => {
+    const entries = products.flatMap((product) => (product.variants ?? []).filter((variant) => variant.currency === 'PEN' && Number.isFinite(variant.price) && variant.price >= 0).map((variant) => {
+      const original = variantOriginalPrice(variant);
+      const identifiers = variantIdentifiers(variant);
+      const identifierExists = identifiers.gtin || identifiers.mpn ? 'yes' : variant.barcode === null || variant.barcode === '' ? 'no' : undefined;
       const fields = {
         id: variant.id.split('/').pop(),
-        item_group_id: (product.variants?.length ?? 0) > 1 ? product.id : undefined,
+        item_group_id: (product.variants?.length ?? 0) > 1 && (variant.size || variant.color) ? product.id : undefined,
         title: [formatProductName(product.name), variant.color, variant.size].filter(Boolean).join(' · ').slice(0, 150),
         description: product.description.slice(0, 5000),
         link: siteOrigin + variantPath(product, variant.id),
         image_link: variant.image || product.image,
-        price: `${variant.price.toFixed(2)} PEN`,
+        price: `${(original ?? variant.price).toFixed(2)} PEN`,
+        sale_price: original !== undefined ? `${variant.price.toFixed(2)} PEN` : undefined,
         availability: variant.available ? 'in_stock' : 'out_of_stock',
-        brand: storeName,
+        brand: product.brand || storeName,
         condition: 'new',
-        identifier_exists: 'no',
+        identifier_exists: identifierExists,
+        ...identifiers,
+        ...merchantAttributes(product),
         product_type: product.category,
         size: variant.size,
         color: variant.color,
@@ -76,9 +83,13 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
   if (page.status === 200 && request.pathname !== page.path) {
     return { status: 308, location: page.path + request.search, body: '' };
   }
+  const product = page.product;
+  const initialProducts = product
+    ? [product, ...products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4)]
+    : products;
   const content = renderToString(
     <StaticRouter location={request.pathname + request.search}>
-      <App initialProducts={products} />
+      <App initialProducts={initialProducts} partialCatalog={Boolean(product)} />
     </StaticRouter>,
   );
   return {
@@ -87,6 +98,6 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
     body: template
       .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page, googleVerification))
       .replace('<body>', () => `<body data-server-path="${html(page.path)}">`)
-      .replace('<div id="root"></div>', () => `<div id="root">${content}</div><script type="application/json" id="initial-catalog">${safeJson(products)}</script>`),
+      .replace('<div id="root"></div>', () => `<div id="root">${content}</div><script type="application/json" id="initial-catalog"${product ? ' data-partial="true"' : ''}>${safeJson(initialProducts)}</script>`),
   };
 }

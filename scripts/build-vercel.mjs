@@ -16,9 +16,9 @@ await cp('dist', `${output}/static`, { recursive: true, filter: (input) => !inpu
 
 const json = (path, content) => writeFile(path, JSON.stringify(content, null, 2));
 const nodeConfig = { runtime: 'nodejs22.x', handler: 'index.js', launcherType: 'Nodejs', shouldAddHelpers: true };
-const configure = (directory) => Promise.all([
+const configure = (directory, rawBody = false) => Promise.all([
   json(`${directory}/package.json`, { type: 'module' }),
-  json(`${directory}/.vc-config.json`, nodeConfig),
+  json(`${directory}/.vc-config.json`, rawBody ? { ...nodeConfig, shouldAddHelpers: false } : nodeConfig),
 ]);
 
 await Promise.all([
@@ -37,7 +37,7 @@ for (const file of files) {
   const directory = `${output}/functions${path}.func`;
   await mkdir(directory, { recursive: true });
   await Promise.all([
-    configure(directory),
+    configure(directory, name === 'order-paid'),
     cp('api/_lib', `${directory}/_lib`, { recursive: true }),
     mkdir(`${directory}/shopify`, { recursive: true }),
     writeFile(`${directory}/index.js`, `export { default } from './shopify/${file}';\n`),

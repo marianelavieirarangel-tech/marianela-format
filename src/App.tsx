@@ -22,8 +22,8 @@ import { type LanguageCode, languageOptions } from '@/lib/language';
 import { createShopifyCheckout, fetchShopifyProducts } from '@/lib/shopify';
 
 import { categoryProducts, getPage, publishedSpecialtyCollections, siteOrigin } from '@/lib/seo';
-import { analyticItem, track } from '@/lib/analytics';
-import { checkoutVariant, selectVariant } from '@/lib/variants';
+import { analyticItem, rememberAnalyticsCampaign, track } from '@/lib/analytics';
+import { checkoutVariant, requestedVariant, selectVariant } from '@/lib/variants';
 
 const CartDrawer = lazy(() => import('@/components/CartDrawer'));
 const SearchOverlay = lazy(() => import('@/components/SearchOverlay'));
@@ -69,8 +69,9 @@ function readStoredLanguage(): LanguageCode {
   return stored && languageOptions.includes(stored) ? stored : 'es';
 }
 
-export default function App({ initialProducts }: { initialProducts?: Product[] }) {
+export default function App({ initialProducts, partialCatalog = false }: { initialProducts?: Product[]; partialCatalog?: boolean }) {
   const location = useLocation();
+  const initialPath = useRef(location.pathname);
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -83,12 +84,15 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
   const [wishlist, setWishlist] = useState<Set<string>>(() => new Set());
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(initialProducts ?? []);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [fullCatalogLoaded, setFullCatalogLoaded] = useState(Boolean(initialProducts) && !partialCatalog);
   const [currency, setCurrency] = useState<CurrencyCode>('PEN');
   const [language, setLanguage] = useState<LanguageCode>('es');
   const [storageLoaded, setStorageLoaded] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const page = getPage(location.pathname, catalogProducts);
+  const navigatingWithPartialCatalog = partialCatalog && !fullCatalogLoaded && location.pathname !== initialPath.current;
+  const needsCatalog = !initialProducts || navigatingWithPartialCatalog || (partialCatalog && (searchOpen || wishlistOpen));
 
   useEffect(() => {
     setCart(readStoredCart());
@@ -104,6 +108,7 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
   }, [location.pathname]);
 
   useEffect(() => {
+    if (navigatingWithPartialCatalog) return;
     document.title = page.title;
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) canonical.href = siteOrigin + page.path;
@@ -124,24 +129,32 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
     if (document.body.dataset.serverPath !== page.path) {
       document.querySelector('#structured-data')?.remove();
     }
-  }, [page.title, page.description, page.path, page.index, page.image, page.imageAlt, page.product]);
+  }, [navigatingWithPartialCatalog, page.title, page.description, page.path, page.index, page.image, page.imageAlt, page.product]);
 
   const lastAnalyticsPath = useRef('');
   useEffect(() => {
+    rememberAnalyticsCampaign(location.search);
+  }, [location.search]);
+
+  useEffect(() => {
     const trackPage = () => {
-      if ((!initialProducts && catalogProducts.length === 0) || lastAnalyticsPath.current === page.path) return;
+      if (navigatingWithPartialCatalog || (!initialProducts && catalogProducts.length === 0) || lastAnalyticsPath.current === page.path) return;
       if (!track('page_view')) return;
       lastAnalyticsPath.current = page.path;
-      if (page.product) track('view_item', { currency: 'PEN', value: page.product.price, items: [analyticItem(page.product)] });
+      if (page.product) {
+        const variant = requestedVariant(page.product, searchParams.get('variant') ?? undefined);
+        const item = analyticItem(page.product, 1, variant?.id);
+        track('view_item', { currency: variant?.currency || 'PEN', value: item.price, items: [item] });
+      }
       if (page.category || page.path === '/') {
-        const items = page.category ? categoryProducts(catalogProducts, page.category.name) : catalogProducts.slice(0, 8);
+        const items = page.category ? categoryProducts(catalogProducts, page.category.name, page.category.collectionHandle) : catalogProducts.slice(0, 8);
         if (items.length) track('view_item_list', { item_list_id: page.path, items: items.map((item) => analyticItem(item)) });
       }
     };
     trackPage();
     window.addEventListener('marianela-analytics-consent', trackPage);
     return () => window.removeEventListener('marianela-analytics-consent', trackPage);
-  }, [initialProducts, catalogProducts, page.path, page.product, page.category]);
+  }, [initialProducts, catalogProducts, navigatingWithPartialCatalog, page.path, page.product, page.category, searchParams]);
 
   useEffect(() => {
     if (!storageLoaded) return;
@@ -170,21 +183,27 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
   }, [language, storageLoaded]);
 
   useEffect(() => {
-    if (initialProducts) return;
+    if (!needsCatalog || fullCatalogLoaded) return;
+    let active = true;
+    setCatalogError(null);
     fetchShopifyProducts()
       .then((shopifyProducts) => {
+        if (!active) return;
         const filteredShopifyProducts = shopifyProducts.filter((product) => !hiddenCategoryNames.has(product.category));
         if (filteredShopifyProducts.length === 0) {
           throw new Error('Shopify no devolvió productos publicados.');
         }
         setCatalogProducts(filteredShopifyProducts);
+        setFullCatalogLoaded(true);
       })
       .catch((error) => {
+        if (!active) return;
         const message = error instanceof Error ? error.message : 'Error desconocido de Shopify.';
         setCatalogError(message);
         console.error('No se pudo cargar el catálogo de Shopify:', error);
       });
-  }, [initialProducts]);
+    return () => { active = false; };
+  }, [needsCatalog, fullCatalogLoaded]);
 
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -286,6 +305,7 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
   const categoryPage = page.category ? (
     <CategoryProducts
       categoryName={page.category.name}
+      collectionHandle={page.category.collectionHandle}
       description={page.category.description}
       products={catalogProducts}
       currency={currency}
@@ -352,7 +372,11 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
           key={location.pathname}
           className={`page-route-enter ${location.pathname === '/pages/viajes-grupales' ? 'page-route-immersive' : ''}`}
         >
-        <Routes>
+        {navigatingWithPartialCatalog ? (
+          <p role="status" className="mx-auto max-w-3xl px-6 py-20">
+            {catalogError ? 'No se pudo cargar el catálogo. Actualiza la página para reintentar.' : 'Cargando catálogo…'}
+          </p>
+        ) : <Routes>
           <Route
             path="/"
             element={checkoutOpen ? (
@@ -379,7 +403,7 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
           <Route path="/pages/:slug" element={page.status === 404 ? notFound : <InfoPage />} />
           <Route path="/policies/:slug" element={page.status === 404 ? notFound : <InfoPage />} />
           <Route path="*" element={notFound} />
-        </Routes>
+        </Routes>}
         </div>
       </main>
 
@@ -411,6 +435,8 @@ export default function App({ initialProducts }: { initialProducts?: Product[] }
       {searchOpen && <SearchOverlay
         products={catalogProducts}
         open={searchOpen}
+        loading={partialCatalog && !fullCatalogLoaded && !catalogError}
+        error={partialCatalog && !fullCatalogLoaded && Boolean(catalogError)}
         currency={currency}
         onClose={() => setSearchOpen(false)}
         onSelect={(p) => {

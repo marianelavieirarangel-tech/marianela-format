@@ -1,3 +1,5 @@
+import { variantOriginalPrice } from '@/lib/merchant';
+import { shippingPolicyPath, freeLimaShippingMinimum } from '@/lib/store-policy';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
@@ -8,7 +10,7 @@ import { translateLabel, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl, responsiveImage } from '@/lib/images';
 
 import { productCategoryPath, productPath } from '@/lib/seo';
-import { selectVariant } from '@/lib/variants';
+import { requestedVariant as findRequestedVariant, selectVariant } from '@/lib/variants';
 
 type Props = {
   product: Product;
@@ -50,11 +52,13 @@ export default function ProductDetail({
   initialColor,
   initialVariant,
 }: Props) {
-  const requestedVariant = initialVariant ? product.variants?.find((variant) => variant.id.split('/').pop() === initialVariant) : undefined;
+  const requestedVariant = findRequestedVariant(product, initialVariant);
   const initialSwatch = product.swatches.find((swatch) => swatch.name === (requestedVariant?.color ?? initialColor)) ?? product.swatches[0];
-  const [selectedSize, setSelectedSize] = useState(requestedVariant?.size ?? '');
+  const preferredSize = requestedVariant?.size ?? '';
+  const preferredColor = initialSwatch?.name ?? '';
+  const [selectedSize, setSelectedSize] = useState(preferredSize);
   const [sizeError, setSizeError] = useState(false);
-  const [selectedColor, setSelectedColor] = useState(initialSwatch?.name || '');
+  const [selectedColor, setSelectedColor] = useState(preferredColor);
   const [showAllColors, setShowAllColors] = useState(false);
   const [openInfo, setOpenInfo] = useState<'description' | 'material' | 'care' | null>('description');
   const baseSizes = getAvailableSizes(product);
@@ -65,22 +69,25 @@ export default function ProductDetail({
   const requiresSize = knownSizes || !product.variants?.length;
   const requestedSelection = requestedVariant && (requestedVariant.color ?? '') === selectedColor &&
     (requestedVariant.size ?? '') === selectedSize;
-  const available = activeVariant?.available ?? (requestedSelection ? requestedVariant.available : product.availableForSale);
+  const selectedVariant = activeVariant ?? (requestedSelection ? requestedVariant : undefined);
+  const originalPrice = selectedVariant ? variantOriginalPrice(selectedVariant) : product.originalPrice;
+  const available = selectedVariant?.available ?? product.availableForSale;
   const gallery = product.images?.length ? product.images : [product.image];
-  const [selectedImage, setSelectedImage] = useState(requestedVariant?.image ?? (initialColor ? initialSwatch?.image : undefined) ?? gallery[0]);
+  const preferredImage = requestedVariant?.image ?? initialSwatch?.image ?? gallery[0];
+  const [selectedImage, setSelectedImage] = useState(preferredImage);
   const displayName = localizedProductName(product.name, language);
   const galleryImages = [
     selectedImage,
     ...gallery.filter((image) => image !== selectedImage),
   ];
   useEffect(() => {
-    setSelectedImage(requestedVariant?.image ?? (initialColor ? initialSwatch?.image : undefined) ?? product.images?.[0] ?? product.image);
-    setSelectedColor(initialSwatch?.name || '');
+    setSelectedImage(preferredImage);
+    setSelectedColor(preferredColor);
     setShowAllColors(false);
     setOpenInfo('description');
-    setSelectedSize(requestedVariant?.size ?? '');
+    setSelectedSize(preferredSize);
     setSizeError(false);
-  }, [initialColor, initialSwatch, product, requestedVariant]);
+  }, [preferredColor, preferredImage, preferredSize, product.id]);
 
   const handleSelectColor = (swatch: Product['swatches'][number]) => {
     setSelectedColor(swatch.name);
@@ -106,13 +113,16 @@ export default function ProductDetail({
       <div className="mx-auto max-w-none px-4 pt-0 pb-10 lg:px-0 lg:pb-16">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-0">
           {/* Gallery */}
-          <div className="grid grid-cols-1 gap-0 sm:grid-cols-2" aria-label="Galería de imágenes">
+          <div className="grid auto-cols-[92%] grid-flow-col gap-2 overflow-x-auto snap-x snap-mandatory sm:grid-flow-row sm:grid-cols-2 sm:gap-0 sm:overflow-visible sm:snap-none" aria-label="Galería de imágenes">
             {galleryImages.map((image, index) => (
               <button
                 key={`${image}-${index}`}
                 type="button"
-                onClick={() => setSelectedImage(image)}
-                className={`group relative overflow-hidden bg-white ${
+                onClick={(event) => {
+                  setSelectedImage(image);
+                  event.currentTarget.parentElement?.scrollTo({ left: 0, behavior: 'instant' });
+                }}
+                className={`group relative snap-start overflow-hidden bg-white ${
                     index === 0
                       ? 'sm:col-span-2 aspect-[3/4]'
                       : index === 3
@@ -122,10 +132,14 @@ export default function ProductDetail({
                 aria-label={`Ver imagen ${index + 1}`}
               >
                 <img
+                  width={product.imageDimensions?.[image]?.width}
+                  height={product.imageDimensions?.[image]?.height}
                   src={optimizeImageUrl(image, 960)}
                   srcSet={responsiveImage(image, [360, 540, 800, 1200, 1600])}
                   sizes={index === 0 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'}
-                  alt={product.imageAlt?.[image] || (index === 0 ? displayName : `${displayName}, vista ${index + 1}`)}
+                  alt={product.imageAlt?.[image] || (index === 0
+                    ? [displayName, product.swatches.find((swatch) => swatch.name === selectedColor && swatch.image === image)?.name].filter(Boolean).join(', ')
+                    : `${displayName}, vista ${index + 1}`)}
                   className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.02] ${
                     index === 0 ? 'object-contain object-top' : 'object-cover'
                   }`}
@@ -153,11 +167,11 @@ export default function ProductDetail({
 
             <div className="mb-6 flex items-center gap-3 pb-4">
               <span className="font-numeric text-2xl font-medium text-[#1b1714]">
-                {formatPrice(activeVariant?.price ?? (requestedSelection ? requestedVariant.price : product.price), currency)}
+                {formatPrice(selectedVariant?.price ?? product.price, currency)}
               </span>
-              {product.originalPrice && (
+              {originalPrice && (
                 <span className="font-numeric text-base font-medium text-[#8f7e76] line-through">
-                  {formatPrice(product.originalPrice, currency)}
+                  {formatPrice(originalPrice, currency)}
                 </span>
               )}
               <button
@@ -186,6 +200,8 @@ export default function ProductDetail({
                     <button
                       key={swatch.name}
                       type="button"
+                      aria-label={swatch.name}
+                      aria-pressed={selectedColor === swatch.name}
                       onClick={() => handleSelectColor(swatch)}
                       className={`relative aspect-square overflow-hidden border-b border-r bg-cover bg-center transition-all ${
                         selectedColor === swatch.name
@@ -237,7 +253,7 @@ export default function ProductDetail({
                       setSelectedSize(size);
                       setSizeError(false);
                     }}
-                    className={`relative w-14 border-b border-r px-2 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-all ${
+                    className={`relative min-w-14 border-b border-r px-2 py-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-all ${
                       !availableSizes.has(size)
                         ? 'cursor-default border-[#d6d1cc] bg-[#e8e5e2] text-[#98918b]'
                         : selectedSize === size
@@ -245,6 +261,7 @@ export default function ProductDetail({
                         : 'border-[#d9d0c8] bg-white text-[#1b1714] hover:bg-white'
                     }`}
                     aria-label={!availableSizes.has(size) ? `Talla ${size} agotada` : `Seleccionar talla ${size}`}
+                    aria-pressed={selectedSize === size}
                   >
                     {size}
                     {!availableSizes.has(size) && (
@@ -269,11 +286,20 @@ export default function ProductDetail({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={product.availableForSale === false}
+                disabled={available === false}
                 className="w-full bg-[#1b1714] py-4 text-sm font-medium uppercase tracking-[0.22em] text-[#f8f3ef] transition-all hover:bg-[#ba826b] hover:shadow-[0_14px_28px_rgba(186,130,107,0.28)]"
               >
                 {translateLabel(language, 'Agregar al carrito')}
               </button>
+            </div>
+
+            <div className="mb-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-700">
+              <Link to={shippingPolicyPath} className="underline underline-offset-4">
+                Envío gratis en Lima Metropolitana desde S/ {freeLimaShippingMinimum}
+              </Link>
+              <a href="https://wa.me/51949217304" className="underline underline-offset-4" target="_blank" rel="noreferrer">
+                Asesoría de talla por WhatsApp
+              </a>
             </div>
 
             <div className="mb-8 border-t border-[#e3d8ce]">
@@ -306,7 +332,7 @@ export default function ProductDetail({
 
             <div className="flex flex-wrap gap-4 text-sm">
               <Link to={productCategoryPath(product)} className="underline underline-offset-4">Ver más de {product.category}</Link>
-              <Link to="/policies/envios-y-devoluciones" className="underline underline-offset-4">Envíos y devoluciones</Link>
+              <Link to="/policies/refund-policy" className="underline underline-offset-4">Política de devoluciones</Link>
             </div>
             {related.length > 0 && (
               <section className="mt-8 border-t border-ink-200 pt-5">

@@ -16,6 +16,6 @@ export const currencySymbols: Record<CurrencyCode, string> = {
 
 export function formatPrice(value: number, currency: CurrencyCode) {
   const converted = value * currencyRates[currency];
-  const decimals = currency === 'PEN' ? 0 : 2;
+  const decimals = currency === 'PEN' && Number.isInteger(converted) ? 0 : 2;
   return `${currencySymbols[currency]} ${converted.toFixed(decimals)}`;
 }

@@ -1,3 +1,4 @@
+import { variantIdentifiers } from '@/lib/merchant';
 import { domesticReturnDays, returnsPolicyPath } from '@/lib/store-policy';
 import { formatProductName, type Product } from '@/data/catalog';
 import { getPage, productCategoryPath, siteOrigin, storeMaps, storeName, storePhone, variantPath, type PageMeta } from '@/lib/seo';
@@ -64,7 +65,8 @@ function productData(product: Product, path: string) {
     name: formatProductName(product.name),
     description: product.description,
     image: product.images?.length ? product.images : [product.image],
-    brand: { '@type': 'Brand', name: storeName },
+    brand: { '@type': 'Brand', name: product.brand || storeName },
+    material: product.material || undefined,
   };
   const url = siteOrigin + path;
   const variants = (product.variants ?? []).filter((variant) => variant.currency === 'PEN' && Number.isFinite(variant.price));
@@ -89,7 +91,7 @@ function productData(product: Product, path: string) {
         return {
           '@type': 'Product', ...attributes,
           name: [attributes.name, variant.color, variant.size].filter(Boolean).join(' · '),
-          url: link, color: variant.color, size: variant.size, sku: variant.sku || undefined,
+          url: link, color: variant.color, size: variant.size, sku: variant.sku || undefined, ...variantIdentifiers(variant),
           ...(variant.image ? { image: [variant.image] } : {}),
           offers: offer(variant, link),
         };
@@ -98,6 +100,11 @@ function productData(product: Product, path: string) {
   }
   return {
     '@type': 'Product', ...attributes, url, sku: variants[0]?.sku || undefined,
-    ...(variants.length ? { offers: variants.length === 1 ? offer(variants[0], url) : variants.map((variant) => offer(variant, siteOrigin + variantPath(product, variant.id))) } : {}),
+    ...(variants.length === 1 ? {
+      ...variantIdentifiers(variants[0]),
+      color: variants[0].color,
+      size: variants[0].size,
+      offers: offer(variants[0], siteOrigin + variantPath(product, variants[0].id)),
+    } : variants.length ? { offers: variants.map((variant) => offer(variant, siteOrigin + variantPath(product, variant.id))) } : {}),
   };
 }

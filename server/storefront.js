@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { getCatalog } from './api/shopify/products.js';
+import { getCatalog, getRedirects } from './api/shopify/products.js';
 import { storefrontResponse } from './entry-server.js';
 
 const origin = 'https://www.marianelavieira.com';
@@ -11,8 +11,8 @@ export default async function handler(req, res) {
   const routedPath = url.searchParams.get('__route');
   if (url.pathname === '/storefront' && routedPath?.startsWith('/') && !routedPath.startsWith('//')) {
     url.pathname = routedPath;
-    url.searchParams.delete('__route');
   }
+  if (routedPath !== null) url.searchParams.delete('__route');
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     res.statusCode = 405;
@@ -20,9 +20,26 @@ export default async function handler(req, res) {
   }
 
   try {
-    const result = storefrontResponse(url, await getCatalog(), await template, process.env.GOOGLE_SITE_VERIFICATION);
+    const catalog = await getCatalog();
+    const html = await template;
+    let result = storefrontResponse(url, catalog, html, process.env.GOOGLE_SITE_VERIFICATION);
+    if (result.status === 404 && /^\/products?\/[a-z0-9-]+\/?$/.test(url.pathname)) {
+      const redirects = await getRedirects().catch(() => null);
+      const oldHandle = url.pathname.replace(/^\/products?\//, '').replace(/\/$/, '');
+      const target = redirects?.get(`/products/${oldHandle}`) || redirects?.get(`/product/${oldHandle}`);
+      if (target && /^\/products?\/[a-z0-9-]+\/?$/.test(target)) {
+        const newHandle = target.replace(/^\/products?\//, '').replace(/\/$/, '');
+        const product = catalog.products.nodes.find((item) => item.handle === newHandle);
+        if (product && newHandle !== oldHandle) {
+          const publicPath = `/product/${newHandle}`;
+          const candidate = storefrontResponse(new URL(publicPath, origin), catalog, html, process.env.GOOGLE_SITE_VERIFICATION);
+          if (candidate.status === 200) result = { status: 308, location: publicPath + url.search };
+        }
+      }
+    }
     if (result.location) {
       res.setHeader('Location', result.location);
+      res.setHeader('Cache-Control', 'no-store');
       res.statusCode = result.status;
       return res.end();
     }

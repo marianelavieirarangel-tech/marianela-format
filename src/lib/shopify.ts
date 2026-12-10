@@ -5,37 +5,20 @@ const storeDomain = String(import.meta.env.VITE_SHOPIFY_STORE_DOMAIN || 'mariane
   .trim()
   .replace(/^https?:\/\//, '')
   .replace(/\/$/, '');
-const storefrontToken = import.meta.env.VITE_SHOPIFY_STOREFRONT_TOKEN;
-const storefrontApiUrl = `https://${storeDomain}/api/2025-07/graphql.json`;
 const CART_ID_STORAGE_KEY = 'marianela-cart-id';
-
-export function isShopifyEnabled() {
-  return Boolean(storeDomain && storefrontToken);
-}
 
 export function getShopifyAccountLoginUrl() {
   return `https://${storeDomain}/account/login`;
 }
 
-type ShopifyResponse<T> = {
-  data?: T;
-  errors?: { message: string }[];
-};
-
-type ProductSearchResponse = {
-  products: {
-    nodes: {
-      title: string;
-      variants: { nodes: { id: string }[] };
-    }[];
-  };
-};
+type CatalogImage = { url: string; altText?: string | null; width?: number | null; height?: number | null };
 
 export type ShopifyCatalogResponse = {
   products: {
     nodes: Array<{
       id: string;
       title: string;
+      vendor?: string;
       handle?: string;
       updatedAt?: string;
       availableForSale?: boolean;
@@ -53,48 +36,27 @@ export type ShopifyCatalogResponse = {
       } | null>;
       productType: string;
       tags: string[];
-      collections: { nodes: Array<{ handle: string; title: string }> };
-      featuredImage: { url: string; altText?: string | null } | null;
-      images: { nodes: Array<{ url: string; altText?: string | null }> };
+      collections: { nodes: NonNullable<Product['collections']> };
+      featuredImage: CatalogImage | null;
+      images: { nodes: CatalogImage[] };
       priceRange: { minVariantPrice: { amount: string } };
       compareAtPriceRange: { minVariantPrice: { amount: string } };
       variants: {
         nodes: Array<{
           id: string;
           sku?: string | null;
+          barcode?: string | null;
+          mpn?: { value: string } | null;
+          compareAtPrice?: { amount: string; currencyCode: string } | null;
           availableForSale?: boolean;
           price?: { amount: string; currencyCode: string };
           selectedOptions: Array<{ name: string; value: string }>;
-          image: { url: string; altText?: string | null } | null;
+          image: CatalogImage | null;
         }>;
       };
     }>;
   };
 };
-
-async function shopifyRequest<T>(query: string, variables: Record<string, unknown> = {}) {
-  const response = await fetch(storefrontApiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Shopify-Storefront-Access-Token': storefrontToken,
-    },
-    body: JSON.stringify({ query, variables }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Shopify respondió con ${response.status}.`);
-  }
-
-  const result = (await response.json()) as ShopifyResponse<T>;
-  if (result.errors?.length) {
-    throw new Error(result.errors[0].message);
-  }
-  if (!result.data) {
-    throw new Error('Shopify no devolvió datos.');
-  }
-  return result.data;
-}
 
 const knownCategories = ['Bikini', 'Traje de Baño', 'Tankini', 'Trikini', 'Kids', 'Fuera del Agua', 'Accesorios', 'Ropa Fitness'] as const;
 
@@ -191,10 +153,10 @@ function normalizeOptionName(optionName: string) {
 function isSizeOption(optionName: string, value: string) {
   const normalizedName = normalizeOptionName(optionName);
   if (normalizedName === 'color' || normalizedName === 'colour') return false;
-  if (normalizedName === 'size' || normalizedName === 'talla' || normalizedName === 'tamano' || normalizedName.includes('size')) {
+  if (['size', 'sizes', 'talla', 'tallas', 'tamano', 'tamanho'].includes(normalizedName) || normalizedName.includes('size')) {
     return true;
   }
-  return ['xs', 's', 'm', 'l', 'xl', 'xxl'].includes(value.trim().toLowerCase());
+  return /^(?:x{0,3}s|m|l|x{1,7}l|[2-7]xl)$/i.test(value.trim());
 }
 
 function swatchHex(colorName: string) {
@@ -289,10 +251,11 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
       const variant = product.variants.nodes[0];
       const colorOf = (options: typeof variant.selectedOptions) =>
         options.find(({ name }) => ['color', 'colour'].includes(normalizeOptionName(name)))?.value;
-      const imageAlt = Object.fromEntries(
-        [product.featuredImage, ...product.images.nodes, ...product.variants.nodes.map((entry) => entry.image)]
-          .flatMap((image) => image?.altText ? [[image.url, image.altText]] : []),
-      );
+      const imageRecords = [product.featuredImage, ...product.images.nodes, ...product.variants.nodes.map((entry) => entry.image)];
+      const imageAlt = Object.fromEntries(imageRecords.flatMap((image) => image?.altText ? [[image.url, image.altText]] : []));
+      const imageDimensions = Object.fromEntries(imageRecords.flatMap((image) =>
+        image?.width && image.height ? [[image.url, { width: image.width, height: image.height }]] : [],
+      ));
       const price = Number(product.priceRange.minVariantPrice.amount);
       const compareAtPrice = Number(product.compareAtPriceRange.minVariantPrice.amount);
       const category = getCategory(product.productType, product.tags, product.collections.nodes);
@@ -316,13 +279,12 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
         ),
       ));
       for (const productVariant of product.variants.nodes) {
-        const colorOption = productVariant.selectedOptions.find((option) => option.name.toLowerCase() === 'color');
-        if (!colorOption) continue;
-        if (swatchesByColor.has(colorOption.value)) continue;
-        const normalizedColor = normalizeColorName(colorOption.value);
-        swatchesByColor.set(colorOption.value, {
-          name: colorOption.value,
-          hex: swatchHex(colorOption.value),
+        const color = colorOf(productVariant.selectedOptions);
+        if (!color || swatchesByColor.has(color)) continue;
+        const normalizedColor = normalizeColorName(color);
+        swatchesByColor.set(color, {
+          name: color,
+          hex: swatchHex(color),
           image: productVariant.image?.url ?? undefined,
           patternImage: normalizedColor.includes('jardin') && normalizedColor.includes('romero')
             ? jardinRomeroPatternImage
@@ -333,14 +295,27 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
 
       return {
         id: product.id.split('/').pop() ?? product.id,
+        brand: product.vendor && !/^mi tienda$/i.test(product.vendor.trim()) ? product.vendor.trim() : undefined,
+        collections: product.collections.nodes,
+        merchant: {
+          gender: metadata.get('gender')?.value,
+          ageGroup: metadata.get('age_group')?.value,
+          sizeSystem: metadata.get('size_system')?.value,
+          sizeType: metadata.get('size_type')?.value,
+        },
         handle: product.handle,
         updatedAt: product.updatedAt,
         availableForSale: product.availableForSale,
         seo: product.seo,
         imageAlt,
+        imageDimensions,
         variants: product.variants.nodes.flatMap((entry) => entry.price && typeof entry.availableForSale === 'boolean' ? [{
           id: entry.id,
           sku: entry.sku,
+          barcode: entry.barcode,
+          mpn: entry.mpn?.value ?? (product.variants.nodes.length === 1 ? metadata.get('mpn')?.value : undefined),
+          compareAtPrice: entry.compareAtPrice && entry.compareAtPrice.currencyCode === entry.price.currencyCode
+            ? Number(entry.compareAtPrice.amount) : undefined,
           available: entry.availableForSale,
           price: Number(entry.price.amount),
           currency: entry.price.currencyCode,
@@ -385,22 +360,6 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
     const care = categoryCare ?? sharedCareInstructions;
     return care ? { ...product, care } : product;
   });
-}
-
-export async function findVariantGidByTitle(name: string) {
-  const result = await shopifyRequest<ProductSearchResponse>(
-    `query FindProduct($query: String!) {
-      products(first: 1, query: $query) {
-        nodes {
-          title
-          variants(first: 1) { nodes { id } }
-        }
-      }
-    }`,
-    { query: `title:${JSON.stringify(name)}` },
-  );
-  const variantId = result.products.nodes[0]?.variants.nodes[0]?.id;
-  return variantId || null;
 }
 
 export async function createShopifyCheckout(items: { variantId?: string; quantity: number }[], cartId?: string | null): Promise<{ checkoutUrl: string; cartId?: string }> {

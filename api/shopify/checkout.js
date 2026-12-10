@@ -43,6 +43,8 @@ const removeLinesMutation = `mutation RemoveLines($cartId: ID!, $lineIds: [ID!]!
 async function shopifyRequest(query, variables) {
   const response = await fetch(`https://${SHOP_DOMAIN}/api/2025-07/graphql.json`, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
     headers: {
       'Content-Type': 'application/json',
       'X-Shopify-Storefront-Access-Token': STOREFRONT_TOKEN,
@@ -50,6 +52,14 @@ async function shopifyRequest(query, variables) {
     body: JSON.stringify({ query, variables }),
   });
   return { response, result: await response.json() };
+}
+
+async function syncCartLines(query, variables, field) {
+  const { response, result } = await shopifyRequest(query, variables);
+  const data = result.data?.[field];
+  if (!response.ok || result.errors?.length || !data || data.userErrors?.length) {
+    throw new Error('Shopify could not update cart lines');
+  }
 }
 
 import { setSecurityHeaders } from '../_lib/security.js';
@@ -60,15 +70,19 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Método no permitido.' });
   }
 
-  if (!SHOP_DOMAIN || !STOREFRONT_TOKEN) {
+  if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(SHOP_DOMAIN) || !STOREFRONT_TOKEN) {
     return res.status(500).json({ error: 'Faltan las variables de Shopify en Vercel.' });
   }
 
   const items = Array.isArray(req.body?.items) ? req.body.items : [];
-  const cartId = typeof req.body?.cartId === 'string' ? req.body.cartId : null;
+  const submittedCartId = req.body?.cartId;
+  const cartId = typeof submittedCartId === 'string' && submittedCartId.length <= 512 && submittedCartId.startsWith('gid://shopify/Cart/')
+    ? submittedCartId : null;
   const submittedClientId = req.body?.analyticsClientId;
   const analyticsClientId = typeof submittedClientId === 'string' && /^\d{1,12}\.\d{1,12}$/.test(submittedClientId) ? submittedClientId : '';
-  if (!items.length || items.some((item) => typeof item.variantId !== 'string' || !item.variantId || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+  if (!items.length || items.length > 250 || items.some((item) =>
+    typeof item?.variantId !== 'string' || !/^gid:\/\/shopify\/ProductVariant\/\d{1,20}$/.test(item.variantId) ||
+    !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 2147483647)) {
     return res.status(400).json({ error: 'Debes enviar items con variantId y quantity válidos.' });
   }
 
@@ -100,13 +114,13 @@ export default async function handler(req, res) {
           additions.push(line);
         }
       }
-      if (updates.length) await shopifyRequest(updateLinesMutation, { cartId: activeCartId, lines: updates });
-      if (additions.length) await shopifyRequest(addLinesMutation, { cartId: activeCartId, lines: additions });
+      if (updates.length) await syncCartLines(updateLinesMutation, { cartId: activeCartId, lines: updates }, 'cartLinesUpdate');
+      if (additions.length) await syncCartLines(addLinesMutation, { cartId: activeCartId, lines: additions }, 'cartLinesAdd');
       if (existingByVariant.size) {
-        await shopifyRequest(removeLinesMutation, {
+        await syncCartLines(removeLinesMutation, {
           cartId: activeCartId,
           lineIds: [...existingByVariant.values()].map((line) => line.id),
-        });
+        }, 'cartLinesRemove');
       }
       const attributes = existingCart.attributes ?? [];
       const previousClientId = attributes.find(({ key }) => key === analyticsKey)?.value || '';
@@ -128,9 +142,7 @@ export default async function handler(req, res) {
       checkoutUrl = createdCart?.checkoutUrl;
 
       if (!created.response.ok || created.result.errors?.length || userErrors.length) {
-      return res.status(502).json({
-          error: created.result.errors?.[0]?.message || userErrors[0]?.message || `Shopify respondió con ${created.response.status}.`,
-      });
+        return res.status(502).json({ error: 'No se pudo crear el carrito de Shopify. Revisa la disponibilidad y vuelve a intentarlo.' });
       }
     }
 
@@ -158,8 +170,8 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'Shopify no devolvió checkoutUrl.' });
     }
     return res.status(200).json({ checkoutUrl, cartId: activeCartId });
-  } catch (error) {
-    console.error('Shopify checkout error:', error);
-    return res.status(502).json({ error: 'No se pudo crear el checkout de Shopify.' });
+  } catch {
+    console.error('Shopify checkout request failed.');
+    return res.status(502).json({ error: 'No se pudo preparar el checkout. Revisa la disponibilidad y vuelve a intentarlo.' });
   }
 }

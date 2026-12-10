@@ -1,6 +1,7 @@
 import analyticsConfig from '../../api/_lib/analytics-config.json';
 import type { Product } from '@/data/catalog';
 import { siteOrigin } from '@/lib/seo';
+import { requestedVariant } from '@/lib/variants';
 
 const measurementOverride = import.meta.env.VITE_GA4_MEASUREMENT_ID?.trim();
 const storeHosts = new Set([new URL(siteOrigin).hostname, new URL(siteOrigin).hostname.replace(/^www\./, '')]);
@@ -16,6 +17,21 @@ type GtagWindow = Window & {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
 };
+
+const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_term', 'utm_content'];
+let landingCampaign: URLSearchParams | undefined;
+
+export function rememberAnalyticsCampaign(search: string) {
+  const query = new URLSearchParams(search);
+  const campaign = new URLSearchParams();
+  for (const key of campaignKeys) {
+    const value = query.get(key)?.trim();
+    if (value && /^[\p{L}\p{N} _.-]{1,100}$/u.test(value) && !/\d{7}|(?:gmail|hotmail|outlook|yahoo)\./i.test(value)) {
+      campaign.set(key, value);
+    }
+  }
+  if (campaign.size) landingCampaign = campaign;
+}
 
 function permitted() {
   try {
@@ -37,6 +53,16 @@ export function track(name: string, fields: Record<string, unknown> = {}) {
   const measurementId = activeMeasurementId();
   if (!measurementId || !permitted()) return false;
   const browser = window as GtagWindow;
+  const pageLocation = new URL(siteOrigin);
+  pageLocation.pathname = window.location.pathname;
+  if (name === 'page_view' && landingCampaign) {
+    pageLocation.search = landingCampaign.toString();
+    landingCampaign = undefined;
+  }
+  let pageReferrer = '';
+  if (document.referrer) {
+    try { pageReferrer = new URL(document.referrer).origin; } catch { /* Omit malformed referrers. */ }
+  }
   if (!browser.gtag) {
     browser.dataLayer ??= [];
     browser.gtag = function () {
@@ -49,7 +75,10 @@ export function track(name: string, fields: Record<string, unknown> = {}) {
       analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
     });
     browser.gtag('js', new Date());
-    browser.gtag('config', measurementId, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+    browser.gtag('config', measurementId, {
+      send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+      page_location: pageLocation.href, page_referrer: pageReferrer,
+    });
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
@@ -57,7 +86,8 @@ export function track(name: string, fields: Record<string, unknown> = {}) {
   }
   browser.gtag('event', name, {
     ...fields,
-    page_location: siteOrigin + window.location.pathname,
+    page_location: pageLocation.href,
+    page_referrer: pageReferrer,
     page_title: document.title,
   });
   return true;
@@ -77,12 +107,13 @@ export function checkoutAnalyticsClientId(): Promise<string | undefined> {
 }
 
 export function analyticItem(product: Product, quantity = 1, variant?: string) {
+  const selected = requestedVariant(product, variant);
   return {
     item_id: variant?.split('/').pop() || product.id,
     item_name: product.name,
     item_category: product.category,
     item_brand: 'Marianela Vieira',
-    price: product.price,
+    price: selected?.price ?? product.price,
     quantity,
   };
 }

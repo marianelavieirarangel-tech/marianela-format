@@ -1,5 +1,9 @@
 export type Product = {
   id: string;
+  brand?: string;
+  merchant?: { gender?: string; ageGroup?: string; sizeSystem?: string; sizeType?: string };
+  collections?: { handle: string; title: string; description?: string; seo?: Product['seo'] }[];
+  imageDimensions?: Record<string, { width: number; height: number }>;
   handle?: string;
   updatedAt?: string;
   seo?: { title?: string | null; description?: string | null };
@@ -8,6 +12,9 @@ export type Product = {
   variants?: {
     id: string;
     sku?: string | null;
+    barcode?: string | null;
+    mpn?: string;
+    compareAtPrice?: number;
     available: boolean;
     price: number;
     currency: string;

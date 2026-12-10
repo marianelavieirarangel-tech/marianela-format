@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
-const analyticsConfig = createRequire(import.meta.url)('../_lib/analytics-config.json');
+const analyticsConfig = JSON.parse(readFileSync(new URL('../_lib/analytics-config.json', import.meta.url), 'utf8'));
 
 const clientKey = 'mv_analytics_client_id';
 const maxBodySize = 2 * 1024 * 1024;
@@ -34,15 +34,19 @@ export function paidOrderEvent(order) {
 }
 
 export default async function handler(req, res) {
+  function end(status) {
+    res.statusCode = status;
+    return res.end();
+  }
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).end();
+  if (req.method !== 'POST') return end(405);
   const secret = process.env.SHOPIFY_ANALYTICS_WEBHOOK_SECRET;
   const measurementOverride = process.env.VITE_GA4_MEASUREMENT_ID?.trim();
   const measurement = measurementOverride || (process.env.VERCEL_ENV === 'production' ? analyticsConfig.measurementId : '');
   const googleSecret = process.env.GA4_MEASUREMENT_PROTOCOL_SECRET;
-  if (!secret || !googleSecret || !/^G-[A-Z0-9]+$/.test(measurement || '')) return res.status(503).end();
+  if (!secret || !googleSecret || !/^G-[A-Z0-9]+$/.test(measurement || '')) return end(503);
   const supplied = req.headers['x-shopify-hmac-sha256'];
-  if (req.headers['x-shopify-topic'] !== 'orders/paid' || typeof supplied !== 'string') return res.status(401).end();
+  if (req.headers['x-shopify-topic'] !== 'orders/paid' || typeof supplied !== 'string') return end(401);
 
   try {
     // Shopify signs the exact bytes on the wire.
@@ -51,16 +55,18 @@ export default async function handler(req, res) {
     for await (const part of req) {
       const chunk = Buffer.from(part);
       size += chunk.length;
-      if (size > maxBodySize) return res.status(413).end();
+      if (size > maxBodySize) return end(413);
       chunks.push(chunk);
     }
     const body = Buffer.concat(chunks);
     const expected = createHmac('sha256', secret).update(body).digest('base64');
     if (Buffer.byteLength(supplied, 'utf8') !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
-      return res.status(401).end();
+      return end(401);
     }
-    const event = paidOrderEvent(JSON.parse(body.toString('utf8')));
-    if (!event) return res.status(204).end();
+    let order;
+    try { order = JSON.parse(body.toString('utf8')); } catch { return end(400); }
+    const event = paidOrderEvent(order);
+    if (!event) return end(204);
 
     const url = new URL('https://www.google-analytics.com/mp/collect');
     url.searchParams.set('measurement_id', measurement);
@@ -73,9 +79,9 @@ export default async function handler(req, res) {
       redirect: 'error',
     });
     // A retry sends the same transaction_id and client_id for GA4 deduplication.
-    return res.status(response.ok ? 204 : 502).end();
+    return end(response.ok ? 204 : 502);
   } catch {
     console.error('Shopify paid-order analytics could not be delivered.');
-    return res.status(502).end();
+    return end(502);
   }
 }

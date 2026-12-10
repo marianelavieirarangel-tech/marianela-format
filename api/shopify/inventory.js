@@ -1,76 +1,45 @@
-// Vercel Serverless Function: /api/shopify/inventory
-// Expects query param `variantGid` (gid://shopify/ProductVariant/123...) OR `variantId` (numeric)
-// Requires env vars (set in Vercel): SHOPIFY_STORE_DOMAIN and SHOPIFY_ADMIN_TOKEN
+// This endpoint supports the Shopify inventory webhook's cache refresh.
+const domain = String(process.env.SHOPIFY_STORE_DOMAIN || '').trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
+const token = process.env.SHOPIFY_ADMIN_TOKEN;
 
-const SHOP_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN; // e.g. myshop.myshopify.com
-const ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_TOKEN; // Admin API access token (private)
-
-async function fetchJson(url, opts = {}) {
-  const res = await fetch(url, opts);
-  const text = await res.text();
-  try {
-    return { ok: res.ok, status: res.status, json: JSON.parse(text), text };
-  } catch (e) {
-    return { ok: res.ok, status: res.status, json: null, text };
-  }
+async function shopify(path) {
+  return fetch(`https://${domain}/admin/api/2026-07/${path}`, {
+    headers: { 'X-Shopify-Access-Token': token },
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
 }
 
 export default async function handler(req, res) {
-  if (!SHOP_DOMAIN || !ADMIN_TOKEN) {
-    return res.status(500).json({ error: 'Server misconfiguration: SHOPIFY_STORE_DOMAIN or SHOPIFY_ADMIN_TOKEN not set' });
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).end();
   }
 
-  const { variantGid, variantId } = req.query || {};
-  let vId = variantId;
+  const params = new URL(req.url, 'https://www.marianelavieira.com').searchParams;
+  const id = params.get('variantId') || /^gid:\/\/shopify\/ProductVariant\/(\d{1,20})$/.exec(params.get('variantGid') || '')?.[1];
+  if (!id || !/^\d{1,20}$/.test(id)) return res.status(400).json({ error: 'Variante inválida.' });
 
-  if (!vId) {
-    if (!variantGid) return res.status(400).json({ error: 'variantGid or variantId is required' });
-    // extract numeric id from gid: gid://shopify/ProductVariant/1234567890
-    const m = String(variantGid).match(/\/([^\/]+)$/);
-    if (!m) return res.status(400).json({ error: 'invalid variantGid format' });
-    vId = m[1];
+  if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain) || !token) {
+    return res.status(503).json({ error: 'Inventario temporalmente no disponible.' });
   }
 
   try {
-    // 1) Get variant to find inventory_item_id
-    const variantUrl = `https://${SHOP_DOMAIN}/admin/api/2024-07/variants/${vId}.json`;
-    const variantResp = await fetchJson(variantUrl, {
-      headers: {
-        'X-Shopify-Access-Token': ADMIN_TOKEN,
-        'Content-Type': 'application/json',
-      },
-    });
+    const variantResponse = await shopify(`variants/${id}.json`);
+    if (variantResponse.status === 404) return res.status(404).json({ error: 'Variante no encontrada.' });
+    if (!variantResponse.ok) throw new Error('Variant request failed');
+    const { variant } = await variantResponse.json();
+    const inventoryItemId = variant?.inventory_item_id;
+    if (!/^\d{1,20}$/.test(String(inventoryItemId))) throw new Error('Inventory item is missing');
 
-    if (!variantResp.ok) {
-      return res.status(variantResp.status).json({ ok: false, error: 'failed fetching variant', body: variantResp.text });
-    }
+    const levelsResponse = await shopify(`inventory_levels.json?inventory_item_ids=${inventoryItemId}`);
+    if (!levelsResponse.ok) throw new Error('Inventory levels request failed');
+    const { inventory_levels = [] } = await levelsResponse.json();
 
-    const variant = variantResp.json && variantResp.json.variant;
-    if (!variant) return res.status(500).json({ ok: false, error: 'variant missing in response', body: variantResp.text });
-
-    const inventoryItemId = variant.inventory_item_id;
-    if (!inventoryItemId) return res.status(500).json({ ok: false, error: 'inventory_item_id not found on variant' });
-
-    // 2) Query inventory levels for the inventory_item
-    const invUrl = `https://${SHOP_DOMAIN}/admin/api/2024-07/inventory_levels.json?inventory_item_ids=${inventoryItemId}`;
-    const invResp = await fetchJson(invUrl, {
-      headers: {
-        'X-Shopify-Access-Token': ADMIN_TOKEN,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!invResp.ok) {
-      return res.status(invResp.status).json({ ok: false, error: 'failed fetching inventory levels', body: invResp.text });
-    }
-
-    const inventory_levels = invResp.json && invResp.json.inventory_levels ? invResp.json.inventory_levels : [];
-
-    // Response: inventory levels per location
-    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60'); // short cache on Vercel edge
-    return res.status(200).json({ ok: true, variantId: vId, inventoryItemId, inventory_levels });
-  } catch (err) {
-    console.error('Inventory function error', err);
-    return res.status(500).json({ ok: false, error: String(err) });
+    res.setHeader('Cache-Control', 's-maxage=30');
+    return res.status(200).json({ ok: true, variantId: id, inventoryItemId, inventory_levels });
+  } catch {
+    console.error('Shopify inventory request failed.');
+    return res.status(502).json({ error: 'No se pudo consultar el inventario.' });
   }
-};
+}

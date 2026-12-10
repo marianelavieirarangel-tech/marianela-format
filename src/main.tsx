@@ -11,7 +11,7 @@ const products = initialData?.textContent ? JSON.parse(initialData.textContent) 
 const app = (
   <StrictMode>
     <BrowserRouter>
-      <App initialProducts={products} />
+      <App initialProducts={products} partialCatalog={initialData?.dataset.partial === 'true'} />
     </BrowserRouter>
   </StrictMode>
 );

@@ -48,7 +48,8 @@ export function variantPath(product: Product, id: string) {
   return `${productPath(product)}?variant=${encodeURIComponent(id.split('/').pop() || id)}`;
 }
 
-export function categoryProducts(products: Product[], name: string) {
+export function categoryProducts(products: Product[], name: string, collectionHandle?: string) {
+  if (collectionHandle) return products.filter((product) => product.collectionHandles?.includes(collectionHandle));
   const curatedCollection = [...specialtySlugs, 'hombres'].find((slug) => departmentCopy[slug].name === name);
   return products.filter((product) => {
     if (name === 'Colección 2026') return product.collectionHandles?.includes('coleccion-2026');
@@ -60,9 +61,20 @@ export function categoryProducts(products: Product[], name: string) {
 }
 
 export function publishedSpecialtyCollections(products: Product[]) {
-  return specialtySlugs
+  const curated = specialtySlugs
     .map((slug) => ({ path: `/collections/${slug}`, ...departmentCopy[slug] }))
     .filter((collection) => categoryProducts(products, collection.name).some((product) => product.availableForSale !== false));
+  return [...curated, ...publishedShopifyCollections(products.filter((product) => product.availableForSale !== false)).map((collection) => ({
+    path: `/collections/${collection.handle}`, name: collection.title,
+  }))];
+}
+
+function publishedShopifyCollections(products: Product[]) {
+  const collections = products.flatMap((product) => product.collections ?? []);
+  return [...new Map(collections
+    .filter(({ handle, title }) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(handle) && title?.trim() &&
+      !Object.prototype.hasOwnProperty.call(departmentCopy, handle) && !['all', 'frontpage', 'catalog'].includes(handle))
+    .map((collection) => [collection.handle, collection])).values()];
 }
 
 export type PageMeta = {
@@ -74,7 +86,7 @@ export type PageMeta = {
   image: string;
   imageAlt: string;
   product?: Product;
-  category?: { name: string; description: string };
+  category?: { name: string; description: string; collectionHandle?: string };
 };
 
 function page(path: string, title: string, description: string, index = true): PageMeta {
@@ -113,6 +125,22 @@ export function getPage(path: string, products: Product[]): PageMeta {
         category: department,
       };
     }
+    if (segments.length === 2) {
+      const collection = publishedShopifyCollections(products).find((item) => item.handle === categorySlug);
+      if (collection) {
+        const description = collection.description?.trim() || collection.seo?.description?.trim() ||
+          `Encuentra ${collection.title} de Marianela Vieira. Consulta tallas, precios y disponibilidad.`;
+        const items = categoryProducts(products, collection.title, collection.handle);
+        const image = items[0]?.image;
+        return {
+          ...page(`/collections/${collection.handle}`, (collection.seo?.title?.trim() || collection.title).replace(/\s*\|\s*Marianela Vieira$/i, ''),
+            (collection.seo?.description?.trim() || description).replace(/\s+/g, ' ').slice(0, 165),
+            items.some((item) => item.availableForSale !== false)),
+          ...(image ? { image, imageAlt: items[0].imageAlt?.[image] || collection.title } : {}),
+          category: { name: collection.title, description, collectionHandle: collection.handle },
+        };
+      }
+    }
   }
   if (segments.length === 2 && (prefix === 'pages' || prefix === 'policies')) {
     if (prefix === 'pages' && Object.prototype.hasOwnProperty.call(indexablePages, slug)) return page(normalized, ...indexablePages[slug]);
@@ -131,6 +159,8 @@ export function sitemapPages(products: Product[]): { path: string; lastmod?: str
     ...Object.keys(departmentCopy)
       .filter((slug) => categoryProducts(products, departmentCopy[slug].name).some((product) => product.availableForSale !== false))
       .map((slug) => ({ path: `/collections/${slug}` })),
+    ...publishedShopifyCollections(products.filter((product) => product.availableForSale !== false))
+      .map(({ handle }) => ({ path: `/collections/${handle}` })),
     ...products.map((product) => ({ path: productPath(product), lastmod: product.updatedAt })),
   ];
 }

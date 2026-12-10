@@ -7,22 +7,25 @@
 import crypto from 'node:crypto';
 
 const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET || null;
-const SHOP_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
+const SHOP_DOMAIN = String(process.env.SHOPIFY_STORE_DOMAIN || '').trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
 const ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_TOKEN;
 const VERCEL_URL = process.env.VERCEL_URL;
 const PUBLIC_SITE_URL = process.env.PUBLIC_SITE_URL;
 
-function bufferFromReq(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = [];
-    req.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', (err) => reject(err));
-  });
+async function bufferFromReq(req) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const part of req) {
+    const chunk = Buffer.from(part);
+    bytes += chunk.length;
+    if (bytes > 1024 * 1024) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function fetchJson(url, opts = {}) {
-  const res = await fetch(url, opts);
+  const res = await fetch(url, { ...opts, redirect: 'error', signal: AbortSignal.timeout(5000) });
   const text = await res.text();
   try {
     return { ok: res.ok, status: res.status, json: JSON.parse(text), text };
@@ -35,12 +38,13 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Only POST allowed' });
 
   try {
-    const rawBody = await bufferFromReq(req);
     const hmacHeader = req.headers['x-shopify-hmac-sha256'];
     const topic = req.headers['x-shopify-topic'] || 'unknown';
 
     if (!SHOPIFY_WEBHOOK_SECRET) return res.status(500).json({ ok: false, error: 'Webhook verification is not configured' });
     if (!hmacHeader) return res.status(401).json({ ok: false, error: 'Missing HMAC header' });
+    const rawBody = await bufferFromReq(req);
+    if (!rawBody) return res.status(413).end();
     const hmac = crypto.createHmac('sha256', SHOPIFY_WEBHOOK_SECRET).update(rawBody).digest('base64');
     const expected = Buffer.from(hmac);
     const provided = Buffer.from(String(hmacHeader));
@@ -57,12 +61,12 @@ export default async function handler(req, res) {
       console.warn('Webhook payload not JSON');
     }
 
-    console.log('Received Shopify webhook topic=', topic, 'payload=', payload ? (payload.id || payload) : '(no json)');
+    console.log('Received Shopify webhook', topic);
 
     // Only proceed to warm cache for inventory-related topics
     const inventoryTopics = ['inventory_levels/update', 'inventory_items/update'];
     if (inventoryTopics.includes(topic)) {
-      if (!SHOP_DOMAIN || !ADMIN_TOKEN) {
+      if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(SHOP_DOMAIN) || !ADMIN_TOKEN) {
         console.warn('Missing SHOP_DOMAIN or ADMIN_TOKEN — cannot look up variants');
         return res.status(200).json({ ok: true, topic, note: 'no admin credentials to warm cache' });
       }
@@ -76,7 +80,7 @@ export default async function handler(req, res) {
         if (payload.inventory_item && payload.inventory_item.id) inventoryItemIds.push(String(payload.inventory_item.id));
       }
 
-      inventoryItemIds = [...new Set(inventoryItemIds)].filter(Boolean);
+      inventoryItemIds = [...new Set(inventoryItemIds)].filter((id) => /^\d{1,20}$/.test(id)).slice(0, 10);
 
       const baseUrl = PUBLIC_SITE_URL || (VERCEL_URL ? `https://${VERCEL_URL}` : null);
 
@@ -88,7 +92,7 @@ export default async function handler(req, res) {
           const variantsUrl = `https://${SHOP_DOMAIN}/admin/api/2024-07/variants.json?inventory_item_ids=${invId}`;
           const vResp = await fetchJson(variantsUrl, { headers: { 'X-Shopify-Access-Token': ADMIN_TOKEN } });
           if (!vResp.ok) {
-            results.push({ inventory_item_id: invId, status: 'failed_find_variants', code: vResp.status, body: vResp.text });
+            results.push({ inventory_item_id: invId, status: 'failed_find_variants', code: vResp.status });
             continue;
           }
 
@@ -113,14 +117,14 @@ export default async function handler(req, res) {
 
               // Note: the fallback above using SHOP_DOMAIN is unlikely correct for internal endpoint; recommended to set PUBLIC_SITE_URL.
 
-              const warmResp = await fetch(inventoryEndpoint, { method: 'GET' });
+              const warmResp = await fetch(inventoryEndpoint, { signal: AbortSignal.timeout(5000), redirect: 'error' });
               results.push({ inventory_item_id: invId, variantId: vid, warm: warmResp.ok ? 'ok' : 'failed', status: warmResp.status });
             } catch (err) {
-              results.push({ inventory_item_id: invId, variantId: vid, error: String(err) });
+              results.push({ inventory_item_id: invId, variantId: vid, error: 'No se pudo actualizar la caché.' });
             }
           }
         } catch (err) {
-          results.push({ inventory_item_id: invId, error: String(err) });
+          results.push({ inventory_item_id: invId, error: 'No se pudo actualizar la caché.' });
         }
       }
 
@@ -130,7 +134,7 @@ export default async function handler(req, res) {
     // Non-inventory topics: just acknowledge
     return res.status(200).json({ ok: true, topic });
   } catch (err) {
-    console.error('Webhook handler error', err);
-    return res.status(500).json({ ok: false, error: String(err) });
+    console.error('Shopify inventory webhook failed.');
+    return res.status(500).json({ ok: false, error: 'No se pudo actualizar la caché.' });
   }
 };
