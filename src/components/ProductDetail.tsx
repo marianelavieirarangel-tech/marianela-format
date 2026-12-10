@@ -130,7 +130,7 @@ export default function ProductDetail({
                     index === 0 ? 'object-contain object-top' : 'object-cover'
                   }`}
                   loading={index === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  {...{ fetchpriority: index === 0 ? 'high' : 'auto' }}
                   decoding="async"
                 />
               </button>

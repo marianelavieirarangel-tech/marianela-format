@@ -6,6 +6,11 @@ const SHOP_DOMAIN = String(
   .replace(/\/$/, '');
 const STOREFRONT_TOKEN = process.env.SHOPIFY_STOREFRONT_TOKEN || process.env.VITE_SHOPIFY_STOREFRONT_TOKEN;
 
+const variantFragment = `fragment CatalogVariants on ProductVariantConnection {
+  pageInfo { hasNextPage endCursor }
+  nodes { id sku availableForSale price { amount currencyCode } selectedOptions { name value } image { url altText } }
+}`;
+
 const query = `query Catalog($after: String, $withMetafields: Boolean!) {
   products(first: 40, after: $after) {
     pageInfo { hasNextPage endCursor }
@@ -43,12 +48,18 @@ const query = `query Catalog($after: String, $withMetafields: Boolean!) {
       images(first: 20) { nodes { url altText } }
       priceRange { minVariantPrice { amount } }
       compareAtPriceRange { minVariantPrice { amount } }
-      variants(first: 50) {
-        nodes { id sku availableForSale price { amount currencyCode } selectedOptions { name value } image { url altText } }
-      }
+      variants(first: 50) { ...CatalogVariants }
+
     }
   }
-}`;
+}
+
+${variantFragment}`;
+
+const variantsQuery = `query CatalogVariantsPage($id: ID!, $after: String!) {
+  product(id: $id) { variants(first: 100, after: $after) { ...CatalogVariants } }
+}
+${variantFragment}`;
 
 let pending;
 let cached;
@@ -60,9 +71,7 @@ async function loadCatalog() {
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain)) {
     throw new Error('Falta configurar el dominio de Shopify.');
   }
-  const nodes = [];
-  let after = null;
-  do {
+  async function request(document, variables) {
     const response = await fetch(`https://${domain}/api/2025-07/graphql.json`, {
       method: 'POST',
       redirect: 'error',
@@ -70,19 +79,39 @@ async function loadCatalog() {
         'Content-Type': 'application/json',
         ...(STOREFRONT_TOKEN ? { 'X-Shopify-Storefront-Access-Token': STOREFRONT_TOKEN } : {}),
       },
-      body: JSON.stringify({ query, variables: { after, withMetafields: Boolean(STOREFRONT_TOKEN) } }),
+      body: JSON.stringify({ query: document, variables }),
       signal: AbortSignal.timeout(8000),
     });
     const result = await response.json();
-    if (!response.ok || result.errors?.length || !result.data?.products) {
+    if (!response.ok || result.errors?.length || !result.data) {
       throw new Error('Shopify no devolvió el catálogo publicado.');
     }
-    const { nodes: page, pageInfo } = result.data.products;
-    nodes.push(...page);
-    if (pageInfo.hasNextPage && (!pageInfo.endCursor || pageInfo.endCursor === after)) {
-      throw new Error('Shopify devolvió una página de catálogo incompleta.');
+    return result.data;
+  }
+
+  function nextCursor(page, previous) {
+    if (!page?.pageInfo) throw new Error('Shopify devolvió una página de catálogo incompleta.');
+    const { hasNextPage, endCursor } = page.pageInfo;
+    if (!hasNextPage) return null;
+    if (!endCursor || endCursor === previous) throw new Error('Shopify devolvió un cursor de catálogo incompleto.');
+    return endCursor;
+  }
+
+  const nodes = [];
+  let after = null;
+  do {
+    const { products } = await request(query, { after, withMetafields: Boolean(STOREFRONT_TOKEN) });
+    after = nextCursor(products, after);
+    for (const product of products.nodes) {
+      let cursor = nextCursor(product.variants);
+      while (cursor) {
+        const { product: next } = await request(variantsQuery, { id: product.id, after: cursor });
+        const page = next?.variants;
+        cursor = nextCursor(page, cursor);
+        product.variants.nodes.push(...page.nodes);
+      }
+      nodes.push(product);
     }
-    after = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (after);
   return { products: { nodes } };
 }

@@ -154,7 +154,7 @@ export default function CategoryProducts({
                     alt="Colección 2026"
                     className="absolute inset-0 h-full w-full object-cover object-[center_top]"
                     loading="eager"
-                    fetchPriority="high"
+                    {...{ fetchpriority: 'high' }}
                     decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-ink-900/45 via-transparent to-transparent" />

@@ -5,6 +5,7 @@ await build();
 await build({
   build: { ssr: 'src/entry-server.tsx', outDir: 'dist-ssr', emptyOutDir: true, copyPublicDir: false },
   ssr: { noExternal: true },
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
 });
 
 const output = '.vercel/output';

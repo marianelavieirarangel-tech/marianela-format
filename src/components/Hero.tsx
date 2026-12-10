@@ -40,7 +40,7 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
               aria-hidden="true"
               className="h-full w-full scale-[1.02] object-cover object-center"
               loading={index === 0 ? 'eager' : 'lazy'}
-              fetchPriority={index === 0 ? 'high' : 'auto'}
+              {...{ fetchpriority: index === 0 ? 'high' : 'auto' }}
               decoding="async"
               style={{ objectPosition: 'center 18%' }}
             />}

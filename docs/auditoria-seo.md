@@ -19,7 +19,7 @@ Los user-agents simulados confirman que el servidor entregaba el documento vací
 ## Arquitectura publicada en la rama
 
 - `src/entry-server.tsx`, `src/main.tsx` y `src/App.tsx` comparten el catálogo y el renderizado de React. Las preferencias del dispositivo se cargan después de hidratar.
-- `api/shopify/products.js` pagina productos publicados y consulta datos de SEO, fotos, tallas, colores, precios, SKU cuando existe y stock. Usa una caché de 60 segundos. La disponibilidad final la valida Shopify al comprar.
+- `api/shopify/products.js` pagina productos y variantes publicados y consulta datos de SEO, fotos, tallas, colores, precios, SKU cuando existe y stock. Usa una caché de 60 segundos. La disponibilidad final la valida Shopify al comprar.
 - `src/lib/seo.ts`, `src/lib/structured-data.ts`, `public/robots.txt` y `server/storefront.js` unifican canonical, reglas de indexación, redirecciones, estados HTTP, XML y JSON-LD. Las colecciones vacías se mantienen navegables con `noindex` y quedan fuera del sitemap.
 - `scripts/build-vercel.mjs` y `vercel.json` empaquetan JS, CSS, recursos estáticos y funciones en Build Output API. `scripts/preview.mjs` permite ejecutar esa salida antes de publicar. Se conservaron las rutas públicas de las funciones de Shopify y sus alias con extensión `.js`.
 - `src/lib/variants.ts`, `ProductDetail.tsx` y `QuickAddModal.tsx` usan la variante seleccionada. `FeaturedProducts.tsx` y `CategoryProducts.tsx` conservan las acciones de los cards y exponen los enlaces rastreables.
