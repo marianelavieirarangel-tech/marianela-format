@@ -103,8 +103,6 @@ async function ensureDiscount(shopifyRequest, code, segmentId) {
         customerGets: {
           value: { percentage: 0.1 },
           items: { all: true },
-          appliesOnOneTimePurchase: true,
-          appliesOnSubscription: false,
         },
         combinesWith: { productDiscounts: false, orderDiscounts: false, shippingDiscounts: false },
         usageLimit: 1,
