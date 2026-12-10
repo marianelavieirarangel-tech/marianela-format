@@ -1,4 +1,4 @@
-import { domesticReturnDays, freeLimaShippingMinimum, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
+import { domesticReturnDays, freeLimaShippingMinimum, standardDomesticShipping, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
 import { storeMaps, storePhone } from '@/lib/seo';
 import { useLocation } from 'react-router-dom';
 
@@ -300,8 +300,8 @@ const shippingSections: LegalSection[] = [
   {
     title: 'Destinos y modalidades de envío',
     bullets: [
-      `Lima Metropolitana: envío gratis para compras desde S/ ${freeLimaShippingMinimum}.`,
-      'Provincias: enviamos por Shalom con pago contra entrega.',
+      `Lima Metropolitana: envío gratis para compras desde S/ ${freeLimaShippingMinimum}. Para compras por debajo de ese monto, la tarifa es de S/ ${standardDomesticShipping}.`,
+      `Provincias y Callao: el checkout muestra la tarifa estándar de S/ ${standardDomesticShipping}. Si necesitas un envío por Shalom con pago contra entrega, coordínalo con nuestro equipo antes de pagar.`,
       'Internacional: enviamos por DHL. Consulta el costo y el plazo según tu destino.',
     ],
   },
