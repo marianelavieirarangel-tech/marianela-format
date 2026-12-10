@@ -67,7 +67,7 @@ const cacheMs = 60_000;
 
 async function loadCatalog() {
   // Shopify's Storefront API permits tokenless reads of public product data.
-  const domain = SHOP_DOMAIN || (process.env.NODE_ENV === 'development' ? 'marianelavieira.myshopify.com' : '');
+  const domain = SHOP_DOMAIN || 'marianelavieira.myshopify.com';
   if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i.test(domain)) {
     throw new Error('Falta configurar el dominio de Shopify.');
   }

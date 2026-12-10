@@ -15,7 +15,7 @@ await mkdir(storefront, { recursive: true });
 await cp('dist', `${output}/static`, { recursive: true, filter: (input) => !input.endsWith('/index.html') && input !== 'dist/index.html' });
 
 const json = (path, content) => writeFile(path, JSON.stringify(content, null, 2));
-const nodeConfig = { runtime: 'nodejs22.x', handler: 'index.js', launcherType: 'Nodejs' };
+const nodeConfig = { runtime: 'nodejs22.x', handler: 'index.js', launcherType: 'Nodejs', shouldAddHelpers: true };
 const configure = (directory) => Promise.all([
   json(`${directory}/package.json`, { type: 'module' }),
   json(`${directory}/.vc-config.json`, nodeConfig),

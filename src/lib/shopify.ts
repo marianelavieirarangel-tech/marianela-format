@@ -1,7 +1,7 @@
 import { checkoutAnalyticsClientId } from '@/lib/analytics';
 import type { Product } from '@/data/catalog';
 
-const storeDomain = String(import.meta.env.VITE_SHOPIFY_STORE_DOMAIN ?? '')
+const storeDomain = String(import.meta.env.VITE_SHOPIFY_STORE_DOMAIN || 'marianelavieira.myshopify.com')
   .trim()
   .replace(/^https?:\/\//, '')
   .replace(/\/$/, '');
