@@ -4,7 +4,7 @@
 
 En Google Analytics, abrir **Administrar → Recogida y modificación de datos → Flujos de datos → Tienda web**. Copiar el **ID de medición** que empieza con `G-`. La URL del flujo es `https://www.marianelavieira.com`.
 
-Cargar el ID público como `VITE_GA4_MEASUREMENT_ID` en Vercel. Configurar el tag únicamente para un dominio aprobado antes de enviar datos a la propiedad de producción. Mantener desactivada la Medición mejorada de GA4 si se usa la instrumentación directa de la tienda para evitar vistas repetidas y respuestas que incluyan datos que no se necesitan. Vercel debe reconstruir el frontend cuando cambia una variable `VITE_`.
+El contenedor de Google Tag Manager compartido tiene como destino la propiedad `G-MGFDKT8L7M`. Ese destino ya está configurado para el frontend. La web carga la etiqueta directa de GA4 solo en el dominio de la tienda y después del consentimiento. Para pruebas de integración con una propiedad separada, se puede establecer `VITE_GA4_MEASUREMENT_ID` en el entorno Preview y reconstruir el frontend. Mantener desactivada la Medición mejorada si se usa la instrumentación directa para evitar vistas repetidas y recolección automática de datos innecesarios.
 
 ### Eventos que mide el frontend
 

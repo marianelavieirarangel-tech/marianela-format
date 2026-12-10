@@ -1,21 +1,25 @@
-/* Paste into a Shopify custom pixel and enter the public GA4 measurement ID. */
+/* Paste into the Shopify custom pixel for Marianela Vieira. */
 (() => {
-  const measurementId = '';
+  const measurementId = 'G-MGFDKT8L7M';
   if (!/^G-[A-Z0-9]+$/.test(measurementId)) return;
 
+  let configuredId;
   let consent = init.customerPrivacy?.analyticsProcessingAllowed === true;
   api.customerPrivacy.subscribe('visitorConsentCollected', (event) => {
     consent = event.customerPrivacy?.analyticsProcessingAllowed === true;
     window[`ga-disable-${measurementId}`] = !consent;
+    if (configuredId) gtag('consent', 'update', { analytics_storage: consent ? 'granted' : 'denied' });
   });
 
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
-  let configuredId;
   const sent = new Set();
 
   function load(clientId) {
     if (!configuredId) {
+      gtag('consent', 'default', {
+        analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      });
       gtag('js', new Date());
       const script = document.createElement('script');
       script.async = true;

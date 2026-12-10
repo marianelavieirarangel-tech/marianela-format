@@ -1,4 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createRequire } from 'node:module';
+
+const analyticsConfig = createRequire(import.meta.url)('../_lib/analytics-config.json');
 
 const clientKey = 'mv_analytics_client_id';
 const maxBodySize = 2 * 1024 * 1024;
@@ -34,7 +37,8 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
   const secret = process.env.SHOPIFY_ANALYTICS_WEBHOOK_SECRET;
-  const measurement = process.env.VITE_GA4_MEASUREMENT_ID;
+  const measurementOverride = process.env.VITE_GA4_MEASUREMENT_ID?.trim();
+  const measurement = measurementOverride || (process.env.VERCEL_ENV === 'production' ? analyticsConfig.measurementId : '');
   const googleSecret = process.env.GA4_MEASUREMENT_PROTOCOL_SECRET;
   if (!secret || !googleSecret || !/^G-[A-Z0-9]+$/.test(measurement || '')) return res.status(503).end();
   const supplied = req.headers['x-shopify-hmac-sha256'];
