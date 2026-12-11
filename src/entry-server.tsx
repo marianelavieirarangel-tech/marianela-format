@@ -6,6 +6,7 @@ import { mapShopifyCatalog, type ShopifyCatalogResponse } from '@/lib/shopify';
 import { getPage, siteOrigin, sitemapPages, storeName, variantPath, type PageMeta } from '@/lib/seo';
 import { merchantAttributes, variantIdentifiers, variantOriginalPrice } from '@/lib/merchant';
 import { structuredData } from '@/lib/structured-data';
+import { requestedVariant } from '@/lib/variants';
 
 const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -13,7 +14,16 @@ const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
 
 const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
-function metaTags(page: PageMeta, googleVerification?: string) {
+function metaTags(page: PageMeta, searchParams: URLSearchParams, googleVerification?: string) {
+  const variant = page.product && requestedVariant(page.product, searchParams.get('variant') ?? undefined);
+  const image = variant?.image || page.image;
+  const imageAlt = page.product?.imageAlt?.[image] || (image !== page.image && page.product
+    ? [formatProductName(page.product.name), variant?.color].filter(Boolean).join(', ')
+    : page.imageAlt);
+  const dimensions = page.product?.imageDimensions?.[image];
+  const pricedVariant = variant ?? page.product?.variants?.find((entry) => entry.currency === 'PEN' && entry.price === page.product?.price);
+  const price = pricedVariant?.currency === 'PEN' && Number.isFinite(pricedVariant.price) && pricedVariant.price >= 0
+    ? pricedVariant.price.toFixed(2) : undefined;
   const tags = [
     ['name', 'description', page.description],
     ['name', 'robots', page.index ? 'index, follow' : 'noindex, follow'],
@@ -23,12 +33,19 @@ function metaTags(page: PageMeta, googleVerification?: string) {
     ['property', 'og:title', page.title],
     ['property', 'og:description', page.description],
     ['property', 'og:url', siteOrigin + page.path],
-    ['property', 'og:image', page.image],
-    ['property', 'og:image:alt', page.imageAlt],
+    ['property', 'og:image', image],
+    ...(image.startsWith('https://') ? [['property', 'og:image:secure_url', image]] : []),
+    ...(dimensions ? [
+      ['property', 'og:image:width', String(dimensions.width)],
+      ['property', 'og:image:height', String(dimensions.height)],
+    ] : []),
+    ['property', 'og:image:alt', imageAlt],
+    ...(price === undefined ? [] : [['property', 'product:price:amount', price], ['property', 'product:price:currency', 'PEN']]),
     ['name', 'twitter:card', 'summary_large_image'],
     ['name', 'twitter:title', page.title],
     ['name', 'twitter:description', page.description],
-    ['name', 'twitter:image', page.image],
+    ['name', 'twitter:image', image],
+    ['name', 'twitter:image:alt', imageAlt],
   ];
   return [
     `<title>${html(page.title)}</title>`,
@@ -96,7 +113,7 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
     status: page.status,
     contentType: 'text/html; charset=utf-8',
     body: template
-      .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page, googleVerification))
+      .replace(/<!--seo-start-->[\s\S]*?<!--seo-end-->/, () => metaTags(page, request.searchParams, googleVerification))
       .replace('<body>', () => `<body data-server-path="${html(page.path)}">`)
       .replace('<div id="root"></div>', () => `<div id="root">${content}</div><script type="application/json" id="initial-catalog"${product ? ' data-partial="true"' : ''}>${safeJson(initialProducts)}</script>`),
   };

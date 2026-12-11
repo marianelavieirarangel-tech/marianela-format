@@ -1,0 +1,87 @@
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { useMemo } from 'react';
+import type { Product } from '@/data/catalog';
+import { catalogFilterOptions, type CatalogFilters } from '@/lib/catalog-filters';
+import type { CurrencyCode } from '@/lib/currency';
+import { translateLabel, type LanguageCode } from '@/lib/language';
+
+type Props = {
+  products: Product[];
+  filters: CatalogFilters;
+  currency: CurrencyCode;
+  language: LanguageCode;
+  invalidPrice: boolean;
+  onChange: (filters: CatalogFilters) => void;
+};
+
+const fieldClass = 'w-full rounded-sm border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700';
+
+export default function CategoryFilters({ products, filters, currency, language, invalidPrice, onChange }: Props) {
+  const label = (text: string) => translateLabel(language, text);
+  const groups = useMemo(() => [
+    { legend: 'Talla', options: catalogFilterOptions(products, 'size'), field: 'sizes' },
+    { legend: 'Color', options: catalogFilterOptions(products, 'color'), field: 'colors' },
+  ] as const, [products]);
+  const selected = Number(filters.stock !== 'all') + filters.sizes.length + filters.colors.length + Number(Boolean(filters.minPrice || filters.maxPrice));
+
+  return (
+    <details className="group rounded-sm border border-ink-200 bg-white">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 [&::-webkit-details-marker]:hidden">
+        <SlidersHorizontal size={15} aria-hidden="true" />
+        <span>{label('Filtros de producto')}{selected > 0 ? ` (${selected})` : ''}</span>
+        <ChevronDown size={15} aria-hidden="true" className="ml-auto transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="grid gap-4 border-t border-ink-200 p-3 sm:grid-cols-2 lg:grid-cols-1">
+        {groups.map(({ field, legend, options }) => options.length > 0 && (
+          <fieldset key={field} className="min-w-0">
+            <legend className="mb-1 text-xs font-medium text-ink-900">{label(legend)}</legend>
+            <div className="max-h-40 overflow-auto">
+              {options.map(({ key, label: option }) => (
+                <label key={key} className="flex min-h-8 cursor-pointer items-center gap-2 break-words text-sm text-ink-800">
+                  <input
+                    type="checkbox"
+                    checked={filters[field].includes(key)}
+                    onChange={(event) => onChange({ ...filters, [field]: event.target.checked ? [...filters[field], key] : filters[field].filter((value) => value !== key) })}
+                    className="h-4 w-4 shrink-0 accent-ink-900"
+                  />
+                  <span className="min-w-0">{option}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        <label className="block text-xs font-medium text-ink-900">
+          <span className="mb-1.5 block">{label('Disponibilidad')}</span>
+          <select value={filters.stock} onChange={(event) => onChange({ ...filters, stock: event.target.value as CatalogFilters['stock'] })} className={fieldClass}>
+            <option value="all">{label('Todas')}</option>
+            <option value="available">{label('En stock')}</option>
+            <option value="unavailable">{label('Agotadas')}</option>
+          </select>
+        </label>
+
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-xs font-medium text-ink-900">{label('Rango de precios')} ({currency})</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(['minPrice', 'maxPrice'] as const).map((field) => (
+              <label key={field} className="min-w-0 text-xs text-ink-800">
+                {label(field === 'minPrice' ? 'Mínimo' : 'Máximo')}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={filters[field]}
+                  onChange={(event) => onChange({ ...filters, [field]: event.target.value })}
+                  aria-invalid={invalidPrice || undefined}
+                  className={`${fieldClass} mt-1`}
+                />
+              </label>
+            ))}
+          </div>
+          {invalidPrice && <p role="alert" className="mt-2 text-xs text-[#933629]">{label('Verifica el rango de precios.')}</p>}
+        </fieldset>
+      </div>
+    </details>
+  );
+}

@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import ProductReviews from '@/components/ProductReviews';
+import ProductShare from '@/components/ProductShare';
 import { localizedProductName, type Product } from '@/data/catalog';
 import type { CartItem } from '@/components/QuickAddModal';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl, responsiveImage } from '@/lib/images';
 
-import { productCategoryPath, productPath } from '@/lib/seo';
+import { productCategoryPath, productPath, siteOrigin, variantPath } from '@/lib/seo';
 import { requestedVariant as findRequestedVariant, selectVariant } from '@/lib/variants';
 
 type Props = {
@@ -77,6 +78,7 @@ export default function ProductDetail({
   const preferredImage = requestedVariant?.image ?? initialSwatch?.image ?? gallery[0];
   const [selectedImage, setSelectedImage] = useState(preferredImage);
   const displayName = localizedProductName(product.name, language);
+  const sharePath = selectedVariant ? variantPath(product, selectedVariant.id) : productPath(product);
   const galleryImages = [
     selectedImage,
     ...gallery.filter((image) => image !== selectedImage),
@@ -294,13 +296,14 @@ export default function ProductDetail({
               </button>
             </div>
 
-            <div className="mb-7 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-700">
+            <div className="mb-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-700">
               <Link to={shippingPolicyPath} className="underline underline-offset-4">
                 Envío gratis en Lima Metropolitana desde S/ {freeLimaShippingMinimum}
               </Link>
               <a href="https://wa.me/51949217304" className="underline underline-offset-4" target="_blank" rel="noreferrer">
                 Asesoría de talla por WhatsApp
               </a>
+              <ProductShare key={sharePath} title={displayName} url={siteOrigin + sharePath} language={language} />
             </div>
 
             <div className="mb-8 border-t border-[#e3d8ce]">

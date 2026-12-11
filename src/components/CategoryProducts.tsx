@@ -6,7 +6,9 @@ import { categoryProducts, productPath } from '@/lib/seo';
 import { formatProductName, type Product } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
-import { optimizeImageUrl } from '@/lib/images';
+import { optimizeImageUrl, responsiveImage } from '@/lib/images';
+import { catalogMatchPrice, emptyCatalogFilters, getCatalogCriteria, type CatalogFilters } from '@/lib/catalog-filters';
+import CategoryFilters from './CategoryFilters';
 
 type Props = {
   products: Product[];
@@ -29,7 +31,11 @@ function getProductBadge(product: Product) {
   return product.tag ?? '';
 }
 
-export default function CategoryProducts({
+export default function CategoryProducts(props: Props) {
+  return <CategoryResults key={props.collectionHandle ?? props.categoryName} {...props} />;
+}
+
+function CategoryResults({
   categoryName,
   collectionHandle,
   description,
@@ -42,29 +48,35 @@ export default function CategoryProducts({
 }: Props) {
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
   const [activeFilter, setActiveFilter] = useState<'Todos' | 'Novedades' | 'Bestseller' | 'Sale'>('Todos');
+  const [catalogSelection, setCatalogSelection] = useState({ currency, filters: emptyCatalogFilters });
+  const filters = catalogSelection.currency === currency ? catalogSelection.filters : { ...catalogSelection.filters, minPrice: '', maxPrice: '' };
+  const setFilters = (next: CatalogFilters) => setCatalogSelection({ currency, filters: next });
+  const criteria = getCatalogCriteria(filters);
   const isSaleSection = categoryName === 'Sale';
+  const collectionProducts = useMemo(() => categoryProducts(products, categoryName, collectionHandle), [products, categoryName, collectionHandle]);
 
-  const filtered = useMemo(
-    () =>
-      categoryProducts(products, categoryName, collectionHandle)
-        .filter((product) => {
-          if (activeFilter === 'Todos') return true;
-          return product.tag === activeFilter;
-        })
-        .sort((a, b) => {
-          if (sortBy === 'price-asc') return a.price - b.price;
-          if (sortBy === 'price-desc') return b.price - a.price;
-          return 0;
-        }),
-    [activeFilter, categoryName, collectionHandle, products, sortBy],
-  );
-  const isEmptyCollection = categoryName === 'Colección 2026' && filtered.length === 0;
+  const filtered = collectionProducts.flatMap((product) => {
+    if (activeFilter !== 'Todos' && product.tag !== activeFilter) return [];
+    const matchPrice = catalogMatchPrice(product, criteria, currency);
+    return matchPrice === undefined ? [] : [{ product, matchPrice }];
+  }).sort((a, b) => {
+    if (sortBy === 'price-asc') return a.matchPrice - b.matchPrice;
+    if (sortBy === 'price-desc') return b.matchPrice - a.matchPrice;
+    return 0;
+  });
+  const isEmptyCollection = categoryName === 'Colección 2026' && collectionProducts.length === 0;
+  const hasFilters = criteria.active || activeFilter !== 'Todos';
+  const clearFilters = () => {
+    setFilters(emptyCatalogFilters);
+    setActiveFilter('Todos');
+  };
+  const clearLabel = translateLabel(language, 'Limpiar filtros');
 
   return (
     <section className={`min-h-screen ${isEmptyCollection ? 'bg-ink-900' : 'bg-white'}`}>
       <div className={isEmptyCollection ? 'w-full px-0 pb-0' : 'mx-auto w-full max-w-[1560px] px-4 pt-6 pb-20 lg:px-5 lg:pt-8 xl:px-6'}>
         <div className={`grid gap-10 ${isEmptyCollection ? '' : 'lg:grid-cols-[230px_minmax(0,1fr)] xl:gap-12'}`}>
-          {!isEmptyCollection && <aside className="lg:sticky lg:top-24 lg:h-fit">
+          {!isEmptyCollection && <aside className="lg:sticky lg:top-24 lg:h-fit lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1">
             <button
               type="button"
               onClick={onBack}
@@ -83,13 +95,17 @@ export default function CategoryProducts({
             </h1>
 
             <p className="mt-4 text-sm leading-relaxed text-ink-700">{description}</p>
-            <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-500">
+            <p role="status" className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-500">
               {filtered.length} {translateLabel(language, filtered.length === 1 ? 'Producto' : 'Productos')}
             </p>
 
-            <div className="mt-10 space-y-8">
+            <div className="mt-7 space-y-6">
+              {collectionProducts.length > 0 && (
+                <CategoryFilters products={collectionProducts} filters={filters} currency={currency} language={language} invalidPrice={criteria.invalidPrice} onChange={setFilters} />
+              )}
+              {hasFilters && <button type="button" onClick={clearFilters} className="min-h-10 text-sm font-medium text-ink-800 underline underline-offset-4">{clearLabel}</button>}
               <div>
-                <label className="block">
+                <label className="relative block">
                   <span className="mb-3.5 block text-[9px] uppercase tracking-[0.28em] font-medium text-ink-500">{translateLabel(language, 'Ordenar por')}</span>
                   <select
                     value={sortBy}
@@ -100,7 +116,7 @@ export default function CategoryProducts({
                     <option value="price-asc">{translateLabel(language, 'Menor precio')}</option>
                     <option value="price-desc">{translateLabel(language, 'Mayor precio')}</option>
                   </select>
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 text-[10px]">▾</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 text-[10px]">▾</span>
                 </label>
               </div>
 
@@ -115,6 +131,7 @@ export default function CategoryProducts({
                       <button
                         key={filter}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setActiveFilter(filter)}
                         className={`w-full px-3.5 py-2.5 text-left text-[10px] font-medium uppercase tracking-[0.18em] border transition-all duration-200 rounded-sm ${
                           isSelected
@@ -137,11 +154,13 @@ export default function CategoryProducts({
 
           <div className={isEmptyCollection ? 'min-w-0' : ''}>
             <div className="grid grid-cols-1 gap-x-5 gap-y-12 bg-white md:grid-cols-2 xl:grid-cols-3 xl:gap-x-px">
-              {filtered.map((product) => (
+              {filtered.map(({ product, matchPrice }) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   currency={currency}
+                  matchPriceLabel={criteria.active && matchPrice !== product.price
+                    ? `${translateLabel(language, 'Precio de variante')}: ${formatPrice(matchPrice, currency)}` : undefined}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted={wishlist.has(product.id)}
                 />
@@ -149,7 +168,7 @@ export default function CategoryProducts({
             </div>
 
             {filtered.length === 0 && (
-              categoryName === 'Colección 2026' ? (
+              isEmptyCollection ? (
                 <div className="relative left-1/2 col-span-full min-h-[100svh] w-screen -translate-x-1/2 overflow-hidden bg-ink-900">
                   <img
                     src={optimizeImageUrl('https://res.cloudinary.com/f60ym64z/image/upload/f_auto,q_auto/fashn-export-1789782654167', 1800)}
@@ -163,8 +182,8 @@ export default function CategoryProducts({
                 </div>
               ) : (
                 <div className="col-span-full py-20 text-center">
-                  <div className="mb-3 text-4xl text-ink-200">∘</div>
-                  <p className="text-ink-400 text-sm tracking-wide">{translateLabel(language, 'No hay productos disponibles con estos filtros.')}</p>
+                  <p className="text-ink-700 text-sm tracking-wide">{translateLabel(language, hasFilters ? 'No hay productos disponibles con estos filtros.' : 'Todavía no hay productos en esta colección.')}</p>
+                  {hasFilters && <button type="button" onClick={clearFilters} className="mt-3 min-h-11 px-4 text-sm font-medium text-ink-900 underline underline-offset-4">{clearLabel}</button>}
                 </div>
               )
             )}
@@ -178,11 +197,13 @@ export default function CategoryProducts({
 function ProductCard({
   product,
   currency,
+  matchPriceLabel,
   onToggleWishlist,
   isWishlisted,
 }: {
   product: Product;
   currency: CurrencyCode;
+  matchPriceLabel?: string;
   onToggleWishlist: (productId: string) => void;
   isWishlisted: boolean;
 }) {
@@ -204,8 +225,12 @@ function ProductCard({
         onClick={() => { selectProduct(); navigate(productPath(product)); }}
       >
         <img
+          width={product.imageDimensions?.[displayedImage]?.width}
+          height={product.imageDimensions?.[displayedImage]?.height}
           src={optimizeImageUrl(displayedImage, 900)}
-          alt={formatProductName(product.name)}
+          srcSet={responsiveImage(displayedImage, [360, 540, 720, 900])}
+          sizes="(min-width: 1560px) 410px, (min-width: 1280px) 27vw, (min-width: 1024px) 37vw, (min-width: 768px) 46vw, 92vw"
+          alt={product.imageAlt?.[displayedImage] || formatProductName(product.name)}
           className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-in-out group-hover:scale-[1.02]"
           loading="lazy"
           decoding="async"
@@ -280,6 +305,7 @@ function ProductCard({
             <span className="font-numeric text-sm font-medium text-[#8f7e76] line-through">{formatPrice(product.originalPrice, currency)}</span>
           )}
         </div>
+        {matchPriceLabel && <p className="mt-1 text-sm text-ink-700">{matchPriceLabel}</p>}
 
         {product.swatches.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Colores disponibles">
