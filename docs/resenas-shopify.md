@@ -7,8 +7,8 @@ Las reseñas ingresan como borradores. En Shopify, abrir **Contenido → Metaobj
 ## Configuración
 
 1. En el escaparate del canal **Headless** de Shopify, habilitar la **Customer Account API** y registrar `https://www.marianelavieira.com/api/shopify/review-callback` como URL de redirección. Seleccionar acceso de lectura a los pedidos y al perfil de la compradora. Guardar el ID del cliente en Vercel como `SHOPIFY_REVIEW_ACCOUNT_CLIENT_ID`. Para un cliente público, el servidor usa PKCE. Si el cliente está configurado como confidencial, guardar también su secreto como `SHOPIFY_REVIEW_ACCOUNT_CLIENT_SECRET`.
-2. Usar una app de la tienda con permisos `read_metaobjects` y `write_metaobjects` para consultar y guardar las reseñas. Para preparar la definición la app necesita `write_metaobject_definitions`. Guardar su ID y secreto como `SHOPIFY_REVIEWS_CLIENT_ID` y `SHOPIFY_REVIEWS_CLIENT_SECRET`, o usar un token Admin existente de esa app mediante `SHOPIFY_REVIEWS_ADMIN_TOKEN`.
-3. Ejecutar `node --env-file=.env.local scripts/integrations/shopify-review-definition.mjs` una vez con las credenciales privadas de esa app. La definición queda vinculada a la app que la crea.
+2. Shopify almacena las reseñas en el metaobjeto de la tienda `mv_product_review`. La definición tiene publicación controlada, acceso desde Admin y el campo `product_id` filtrable.
+3. La app privada **Reseñas verificadas web** usa `write_metaobjects` para consultar y guardar las reseñas. Guardar su ID y secreto como `SHOPIFY_REVIEWS_CLIENT_ID` y `SHOPIFY_REVIEWS_CLIENT_SECRET`. La configuración también admite un token Admin de esa app mediante `SHOPIFY_REVIEWS_ADMIN_TOKEN`.
 4. Generar 32 bytes aleatorios en hexadecimal para `SHOPIFY_REVIEW_SESSION_SECRET` con `openssl rand -hex 32`. Guardar los secretos en el servidor de Vercel y desplegar. El bloque de reseñas aparece al disponer de la configuración.
 5. Para comprobar la integración real, usar una cuenta de prueba con un pedido pagado autorizado y una cuenta sin pedido. Enviar una reseña, publicarla desde Shopify y verificar que solo aparece esa reseña. Probar el rechazo de un segundo envío.
 

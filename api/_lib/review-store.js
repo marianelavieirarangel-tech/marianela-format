@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { reviewAccountsReady } from './review-account.js';
 
-const reviewType = '$app:mv-product-review';
+const reviewType = 'mv_product_review';
 export const reviewProductId = (value) => typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value) ? value : null;
 
 const shop = String(process.env.SHOPIFY_STORE_DOMAIN || 'marianelavieira.myshopify.com')
@@ -110,40 +110,4 @@ export async function createProductReview(product, buyer, rating, body) {
   if (result?.metaobject?.id && !result.userErrors.length) return true;
   if (result?.userErrors?.some(({ code }) => code === 'TAKEN')) return false;
   throw new Error('Shopify could not create a draft review');
-}
-
-const definitionQuery = `query ProductReviewDefinition($type: String!) {
-  metaobjectDefinitionByType(type: $type) { id }
-}`;
-const createDefinitionQuery = `mutation CreateProductReviewDefinition($definition: MetaobjectDefinitionCreateInput!) {
-  metaobjectDefinitionCreate(definition: $definition) {
-    metaobjectDefinition { id }
-    userErrors { code }
-  }
-}`;
-
-export async function prepareProductReviewStorage() {
-  if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop) || !(staticToken || (clientId && clientSecret))) {
-    throw new Error('Configure the Shopify review app credentials first');
-  }
-  const current = await reviewQuery(definitionQuery, { type: reviewType });
-  if (current.metaobjectDefinitionByType?.id) return 'exists';
-
-  const { metaobjectDefinitionCreate: result } = await reviewQuery(createDefinitionQuery, {
-    definition: {
-      type: reviewType,
-      name: 'Reseña de compra verificada',
-      displayNameKey: 'author',
-      access: { admin: 'MERCHANT_READ_WRITE', storefront: 'NONE' },
-      capabilities: { publishable: { enabled: true } },
-      fieldDefinitions: [
-        { key: 'product_id', name: 'ID de producto', type: 'single_line_text_field', required: true, capabilities: { adminFilterable: { enabled: true } } },
-        { key: 'author', name: 'Primer nombre', type: 'single_line_text_field', required: true },
-        { key: 'rating', name: 'Estrellas', type: 'number_integer', required: true },
-        { key: 'body', name: 'Reseña', type: 'multi_line_text_field', required: true },
-      ],
-    },
-  });
-  if (result?.metaobjectDefinition?.id && !result.userErrors.length) return 'created';
-  throw new Error('Shopify rejected the review definition: ' + (result?.userErrors?.map(({ code }) => code).join(', ') || 'unknown'));
 }
