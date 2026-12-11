@@ -3,6 +3,7 @@ import { shippingPolicyPath, freeLimaShippingMinimum } from '@/lib/store-policy'
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import ProductReviews from '@/components/ProductReviews';
 import { localizedProductName, type Product } from '@/data/catalog';
 import type { CartItem } from '@/components/QuickAddModal';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
@@ -346,6 +347,7 @@ export default function ProductDetail({
           </div>
         </div>
       </div>
+      <ProductReviews key={product.id} product={product} />
     </div>
   );
 }
