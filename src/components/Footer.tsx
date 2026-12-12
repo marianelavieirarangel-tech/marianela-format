@@ -20,6 +20,9 @@ const footerLinkPaths: Record<string, string> = {
   'Aviso Legal': '/policies/legal-notice',
 };
 
+const configuredComplaintsBook = import.meta.env.VITE_COMPLAINTS_BOOK_URL?.trim();
+const complaintsBookUrl = configuredComplaintsBook?.startsWith('https://') ? configuredComplaintsBook : undefined;
+
 const footerBottomLinks = [
   ['Política de Reembolso', '/policies/refund-policy'],
   ['Política de Privacidad', '/policies/privacy-policy'],
@@ -103,6 +106,13 @@ export default function Footer({
       {/* Bottom bar */}
       <div className="border-t border-ink-700">
         <div className="mx-auto max-w-7xl px-6 py-6 lg:px-10">
+          {complaintsBookUrl && (
+            <div className="mb-6 text-center">
+              <a href={complaintsBookUrl} className="inline-flex min-h-11 items-center border border-sand-200 px-4 text-sm text-sand-50 underline underline-offset-4 hover:bg-ink-800">
+                Libro de Reclamaciones
+              </a>
+            </div>
+          )}
           <div className="mb-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             {footerBottomLinks.map(([label, path]) => (
               <Link key={path} to={path} className="text-xs text-ink-400 transition-colors hover:text-sand-50 link-underline">

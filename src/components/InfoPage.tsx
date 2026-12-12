@@ -1,3 +1,4 @@
+import { prepaidPreparationBusinessHours } from '@/lib/store-policy';
 import { domesticReturnDays, freeLimaShippingMinimum, standardDomesticShipping, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
 import { storeMaps, storePhone } from '@/lib/seo';
 import { useLocation } from 'react-router-dom';
@@ -315,7 +316,7 @@ const shippingSections: LegalSection[] = [
   },
   {
     title: '3. Plazos de procesamiento y envío',
-    bullets: ['Cuando el pedido se paga en línea, lo procesamos dentro de las 48 horas hábiles posteriores a la confirmación del pago.', 'El procesamiento se realiza de lunes a viernes en horario de oficina. Los pedidos realizados durante fines de semana o feriados se procesarán a partir del siguiente día hábil por la mañana.', 'Los plazos de entrega varían según el courier asignado y el destino dentro del Perú, dentro y fuera del Perú.'],
+    bullets: [`Cuando el pedido se paga en línea, lo procesamos dentro de las ${prepaidPreparationBusinessHours} horas hábiles posteriores a la confirmación del pago.`, 'El procesamiento se realiza de lunes a viernes en horario de oficina. Los pedidos realizados durante fines de semana o feriados se procesarán a partir del siguiente día hábil por la mañana.', 'Los plazos de entrega varían según el courier asignado y el destino dentro del Perú, dentro y fuera del Perú.'],
   },
   {
     title: '4. Recepción y entrega autorizada',

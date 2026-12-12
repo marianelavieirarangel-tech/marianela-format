@@ -1,3 +1,4 @@
+import PaymentTrust from '@/components/PaymentTrust';
 import { freeLimaShippingMinimum, shippingPolicyPath } from '@/lib/store-policy';
 import { useEffect, useState } from 'react';
 import { X, Plus, Minus, Trash2, ShoppingBag } from 'lucide-react';
@@ -185,6 +186,7 @@ export default function CartDrawer({ open, items, currency, onClose, onUpdateQty
             >
               {checkoutLoading ? labels[8] : labels[6]}
             </button>
+            <div className="mt-3"><PaymentTrust /></div>
             <button onClick={onClose} className="w-full mt-3 text-xs uppercase tracking-widest text-ink-500 hover:text-ink-800 link-underline mx-auto">
               {labels[7]}
             </button>

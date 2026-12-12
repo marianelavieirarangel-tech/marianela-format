@@ -33,10 +33,31 @@ export default function NewsletterPopup({
     }
     if (dismissed || subscribed || modal.open) return;
 
+    let waited = false;
+    const showWhenEngaged = () => {
+      if (!waited || modal.open || document.hidden || newsletterDismissed() || newsletterSubscribed()) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]') ||
+        document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return;
+
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 0) return;
+      const progress = window.scrollY / scrollable;
+      if (progress < 0.3 || progress >= 0.8) return;
+
+      modal.showModal();
+    };
+
     const timer = window.setTimeout(() => {
-      if (!newsletterSubscribed()) modal.showModal();
-    }, 3000);
-    return () => window.clearTimeout(timer);
+      waited = true;
+      showWhenEngaged();
+    }, 20_000);
+    window.addEventListener('scroll', showWhenEngaged, { passive: true });
+    document.addEventListener('visibilitychange', showWhenEngaged);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', showWhenEngaged);
+      document.removeEventListener('visibilitychange', showWhenEngaged);
+    };
   }, [enabled, dismissed, subscribed]);
 
   useEffect(() => {

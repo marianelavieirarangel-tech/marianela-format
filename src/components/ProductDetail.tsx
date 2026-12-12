@@ -1,10 +1,12 @@
 import { variantOriginalPrice } from '@/lib/merchant';
-import { shippingPolicyPath, freeLimaShippingMinimum } from '@/lib/store-policy';
+import { domesticReturnDays, freeLimaShippingMinimum, prepaidPreparationBusinessHours, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
+import { productDetailFields } from '@/lib/product-presentation';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { Heart, MessageCircle, PackageCheck, Star, Truck } from 'lucide-react';
 import ProductGallery from '@/components/ProductGallery';
-import ProductReviews from '@/components/ProductReviews';
+import PaymentTrust from '@/components/PaymentTrust';
+import ProductReviews, { type ReviewSummary } from '@/components/ProductReviews';
 import ProductShare from '@/components/ProductShare';
 import { localizedProductName, type Product } from '@/data/catalog';
 import type { CartItem } from '@/components/QuickAddModal';
@@ -42,6 +44,8 @@ export default function ProductDetail({
   const initialSwatch = product.swatches.find((swatch) => swatch.name === (requestedVariant?.color ?? initialColor)) ?? product.swatches[0];
   const preferredSize = requestedVariant?.size ?? '';
   const preferredColor = initialSwatch?.name ?? '';
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary>();
+  const reviews = reviewSummary?.productId === product.id && reviewSummary.count > 0 ? reviewSummary : undefined;
   const [selectedSize, setSelectedSize] = useState(preferredSize);
   const [sizeError, setSizeError] = useState(false);
   const [selectedColor, setSelectedColor] = useState(preferredColor);
@@ -62,6 +66,17 @@ export default function ProductDetail({
     (requestedVariant.size ?? '') === selectedSize;
   const selectedVariant = activeVariant ?? (requestedSelection ? requestedVariant : undefined);
   const originalPrice = selectedVariant ? variantOriginalPrice(selectedVariant) : product.originalPrice;
+  const price = selectedVariant?.price ?? product.price;
+  const savings = originalPrice && originalPrice > price && (!hasVariants || selectedVariant)
+    ? originalPrice - price : 0;
+  const details = productDetailFields.flatMap((field) => {
+    const value = product.details?.[field.key];
+    return value ? [{ ...field, value }] : [];
+  });
+  const fitDetails = details.filter((field) => field.fit).slice(0, 3);
+  const garmentDetails = details.filter((field) => !fitDetails.some(({ key }) => key === field.key));
+  const description = product.description.trim() === 'Una pieza de Marianela Vieira.' ? '' : product.description.trim();
+  const brief = description.length <= 180 ? description : '';
   const colorHasStock = hasVariants ? (requiresSize ? availableSizes.size > 0 : Boolean(activeVariant)) : product.availableForSale;
   const available = selectedVariant?.available ?? colorHasStock;
   const gallery = product.images?.length ? product.images : [product.image];
@@ -129,15 +144,22 @@ export default function ProductDetail({
               {displayName}
             </h1>
 
-            <div className="mb-4 flex items-center gap-3 border-b border-ink-100 pb-3 lg:mb-6 lg:border-b-0 lg:pb-4">
-              <span className="font-numeric text-2xl font-medium text-[#1b1714]">
-                {formatPrice(selectedVariant?.price ?? product.price, currency)}
-              </span>
-              {originalPrice && (
-                <span className="font-numeric text-base font-medium text-[#8f7e76] line-through">
-                  {formatPrice(originalPrice, currency)}
-                </span>
-              )}
+            {reviews && (
+              <a href="#resenas" className="my-1 inline-flex w-fit items-center gap-2 text-sm text-ink-700 underline-offset-4 hover:underline">
+                <Star size={14} className="fill-blush-400 text-blush-600" aria-hidden="true" />
+                {reviews.average.toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} de 5 · {reviews.count >= 30 ? '30 reseñas recientes' : reviews.count === 1 ? '1 reseña' : `${reviews.count} reseñas`}
+              </a>
+            )}
+            <div className="mb-2 flex items-center gap-3 border-b border-ink-100 pb-2.5 lg:mb-3 lg:border-b-0 lg:pb-3">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-x-3">
+                  <span className="font-numeric text-2xl font-medium text-[#1b1714]">{formatPrice(price, currency)}</span>
+                  {originalPrice && (
+                    <del className="font-numeric text-base text-ink-600">{formatPrice(originalPrice, currency)}</del>
+                  )}
+                </div>
+                {savings > 0 && <p className="mt-1 text-sm font-medium text-ink-700">Ahorras {formatPrice(savings, currency)}</p>}
+              </div>
               <button
                 type="button"
                 onClick={() => onToggleWishlist(product.id)}
@@ -152,8 +174,9 @@ export default function ProductDetail({
               </button>
             </div>
 
+            {brief && <p className="mb-5 text-sm leading-relaxed text-ink-700">{brief}</p>}
             {showSizeInfo && (
-              <div className="mb-4 lg:mb-6">
+              <div className="mb-3 lg:mb-6">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <p className="text-sm font-medium text-ink-900">{translateLabel(language, 'Talla')}</p>
                   <Link to="/pages/guia-de-tallas" className="text-sm text-ink-700 underline underline-offset-4 hover:text-ink-900">
@@ -188,12 +211,19 @@ export default function ProductDetail({
                     {translateLabel(language, 'Consultar talla por WhatsApp')}
                   </a>
                 )}
+                {fitDetails.length > 0 && (
+                  <dl className="mt-3 space-y-1 border-l border-ink-200 pl-3 text-sm leading-snug text-ink-700">
+                    {fitDetails.map(({ key, label, value }) => (
+                      <div key={key}><dt className="inline font-medium">{label} · </dt><dd className="inline">{value}</dd></div>
+                    ))}
+                  </dl>
+                )}
                 {sizeError && <p role="alert" className="mt-2 text-sm text-[#933629]">Elige una talla y color disponibles.</p>}
               </div>
             )}
 
             {product.swatches.length > 0 && (
-              <div className="mb-4 lg:mb-6">
+              <div className="mb-3 lg:mb-6">
                 <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 lg:mb-4">
                   <p className="text-sm font-medium text-ink-900">{translateLabel(language, 'Color')}</p>
                   <span aria-hidden="true" className="text-sm text-ink-500">·</span>
@@ -249,21 +279,46 @@ export default function ProductDetail({
               </button>
             </div>
 
-            <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-700 lg:mb-7">
-              <Link to={shippingPolicyPath} className="underline underline-offset-4">
-                Envío gratis en Lima Metropolitana desde S/ {freeLimaShippingMinimum}
-              </Link>
-              {(requiresSize || !showSizeInfo) && (
-                <a href={showSizeInfo ? sizeHelpUrl : whatsappUrl} className="underline underline-offset-4" target="_blank" rel="noreferrer">
-                  {showSizeInfo ? translateLabel(language, 'Consultar talla por WhatsApp') : 'Soporte por WhatsApp'}
-                </a>
-              )}
-              <ProductShare key={sharePath} title={displayName} url={siteOrigin + sharePath} language={language} />
+            <div className="mb-5 border-y border-ink-100 py-3.5 lg:mb-6">
+              <PaymentTrust />
+              <ul className="mt-3 space-y-2 text-sm leading-snug text-ink-700">
+                <li className="flex gap-2">
+                  <Truck size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <div>
+                    <Link to={shippingPolicyPath} className="font-medium underline underline-offset-4">Envíos a todo el Perú</Link>
+                    <p>Gratis en Lima Metropolitana desde S/ {freeLimaShippingMinimum}, según condiciones.</p>
+                    <p className="mt-1">Preparamos tu pedido dentro de {prepaidPreparationBusinessHours} horas hábiles tras confirmar el pago en línea. La entrega depende del courier y destino.</p>
+                  </div>
+                </li>
+                <li className="flex gap-2">
+                  <PackageCheck size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <Link to={returnsPolicyPath} className="underline underline-offset-4">Cambios y devoluciones en Perú hasta {domesticReturnDays} días calendario, según condiciones.</Link>
+                </li>
+                <li className="flex gap-2">
+                  <MessageCircle size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <a href={showSizeInfo ? sizeHelpUrl : whatsappUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    Asesoría personalizada por WhatsApp
+                  </a>
+                </li>
+              </ul>
             </div>
+
+            {(garmentDetails.length > 0 || (!showSizeInfo && fitDetails.length > 0)) && (
+              <section className="mb-5" aria-label="Detalles de la prenda">
+                <h2 className="mb-2 font-serif text-xl text-ink-900">Detalles de la prenda</h2>
+                <dl className="divide-y divide-ink-100 border-y border-ink-100 text-sm text-ink-700">
+                  {(showSizeInfo ? garmentDetails : details).map(({ key, label, value }) => (
+                    <div key={key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5">
+                      <dt className="font-medium">{label}</dt><dd className="break-words">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
 
             <div className="mb-8 border-t border-[#e3d8ce]">
               {[
-                { key: 'description' as const, label: 'Descripción', value: product.description },
+                ...(!brief && description ? [{ key: 'description' as const, label: 'Descripción', value: description }] : []),
                 ...(product.material ? [{ key: 'material' as const, label: 'Materiales', value: product.material }] : []),
                 { key: 'care' as const, label: 'Instrucciones de cuidado', value: product.care ?? 'Sigue las instrucciones de cuidado indicadas en la etiqueta de la prenda.' },
               ].map((item) => {
@@ -289,23 +344,41 @@ export default function ProductDetail({
               })}
             </div>
 
-            <div className="flex flex-wrap gap-4 text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 text-sm">
               <Link to={productCategoryPath(product)} className="underline underline-offset-4">Ver más de {product.category}</Link>
-              <Link to="/policies/refund-policy" className="underline underline-offset-4">Política de devoluciones</Link>
+              <ProductShare key={sharePath} title={displayName} url={siteOrigin + sharePath} language={language} />
             </div>
-            {related.length > 0 && (
-              <section className="mt-8 border-t border-ink-200 pt-5">
-                <h2 className="mb-3 font-serif text-xl">También te puede interesar</h2>
-                <ul className="space-y-2 text-sm">
-                  {related.map((item) => <li key={item.id}><Link to={productPath(item)} className="underline underline-offset-4">{item.name}</Link></li>)}
-                </ul>
-              </section>
-            )}
-
           </div>
         </div>
       </div>
-      <ProductReviews key={product.id} product={product} />
+      <ProductReviews key={product.id} product={product} onSummary={setReviewSummary} />
+      {related.length > 0 && (
+        <section aria-labelledby="related-products-title" className="mx-auto max-w-6xl border-t border-ink-200 px-5 py-10 md:px-10">
+          <h2 id="related-products-title" className="mb-5 font-serif text-3xl text-ink-900">También te puede interesar</h2>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-6 md:grid-cols-4">
+            {related.map((item) => {
+              const title = localizedProductName(item.name, language);
+              const variant = item.variants?.find((entry) => entry.available && entry.price === item.price);
+              const previous = variant ? variantOriginalPrice(variant) : item.variants?.length ? undefined : item.originalPrice;
+              return (
+                <li key={item.id}>
+                  <Link to={productPath(item)} className="group block text-ink-900 focus-visible:outline focus-visible:outline-offset-4">
+                    <div className="aspect-[4/5] overflow-hidden bg-sand-50">
+                      <img src={optimizeImageUrl(item.image, 480)} alt={item.imageAlt?.[item.image] || title} loading="lazy" decoding="async" width={480} height={600} className="h-full w-full object-cover transition-opacity group-hover:opacity-85" />
+                    </div>
+                    <h3 className="mt-3 font-serif text-lg leading-tight">{title}</h3>
+                    <p className="mt-1 flex flex-wrap gap-x-2 text-sm">
+                      <span>{formatPrice(item.price, currency)}</span>
+                      {previous && <del className="text-ink-600">{formatPrice(previous, currency)}</del>}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-600">Disponible</p>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

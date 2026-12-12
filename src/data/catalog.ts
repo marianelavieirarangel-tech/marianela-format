@@ -1,3 +1,5 @@
+import type { ProductDetailKey } from '@/lib/product-presentation';
+
 export type Product = {
   id: string;
   brand?: string;
@@ -31,6 +33,7 @@ export type Product = {
   swatches: { name: string; hex: string; image?: string; patternImage?: string; variantId?: string }[];
   sizes?: string[];
   material?: string;
+  details?: Partial<Record<ProductDetailKey, string>>;
   care?: string;
   tag?: 'Novedades' | 'Sale' | 'Bestseller';
   description: string;

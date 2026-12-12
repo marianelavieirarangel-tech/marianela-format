@@ -6,6 +6,7 @@ import { mapShopifyCatalog, type ShopifyCatalogResponse } from '@/lib/shopify';
 import { getPage, siteOrigin, sitemapPages, storeName, variantPath, type PageMeta } from '@/lib/seo';
 import { merchantAttributes, variantIdentifiers, variantOriginalPrice } from '@/lib/merchant';
 import { structuredData } from '@/lib/structured-data';
+import { relatedProducts } from '@/lib/product-presentation';
 import { requestedVariant } from '@/lib/variants';
 
 const html = (value: string) => value.replace(/[&<>"']/g, (character) => ({
@@ -102,7 +103,7 @@ export function storefrontResponse(request: URL, catalog: ShopifyCatalogResponse
   }
   const product = page.product;
   const initialProducts = product
-    ? [product, ...products.filter((item) => item.id !== product.id && item.category === product.category).slice(0, 4)]
+    ? [product, ...relatedProducts(product, products)]
     : products;
   const content = renderToString(
     <StaticRouter location={request.pathname + request.search}>

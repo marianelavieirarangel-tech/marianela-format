@@ -1,3 +1,4 @@
+import { productDetailFields } from '@/lib/product-presentation';
 import { checkoutAnalyticsClientId } from '@/lib/analytics';
 import type { Product } from '@/data/catalog';
 
@@ -178,11 +179,12 @@ function swatchHex(colorName: string) {
   return fallbackPalette[Math.abs(hash) % fallbackPalette.length];
 }
 
+const isShopifyId = (text: string) => /^gid:\/\/shopify\//i.test(text.trim());
+
 function formatCareInstructions(
   value?: string,
   references: Array<{ fields?: Array<{ key: string; value: string | null }> } | null> = [],
 ) {
-  const isShopifyId = (text: string) => /^gid:\/\/shopify\//i.test(text.trim());
   const preferredFieldKeys = ['label', 'name', 'care_instruction', 'instruction', 'title', 'value'];
   const referencedInstructions = references.flatMap((reference) => {
     const fields = reference?.fields ?? [];
@@ -333,6 +335,10 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
         swatches: Array.from(swatchesByColor.values()),
         sizes,
         material: metadata.get('material')?.value ?? metadata.get('materiales')?.value,
+        details: Object.fromEntries(productDetailFields.flatMap(({ key }) => {
+          const value = metadata.get(key)?.value.trim();
+          return value && !isShopifyId(value) ? [[key, value]] : [];
+        })),
         care: (() => {
           const careMetafield = metadata.get('care-instructions')
             ?? metadata.get('care')

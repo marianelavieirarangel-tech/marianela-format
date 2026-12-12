@@ -12,12 +12,14 @@ type Review = {
   body: string;
 };
 
+export type ReviewSummary = { productId: string; count: number; average: number };
+
 const ratings = [1, 2, 3, 4, 5];
 const sessionPath = '/api/shopify/review-login';
 const reviewsPath = '/api/shopify/reviews';
 const formatDate = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'America/Lima' });
 
-export default function ProductReviews({ product }: { product: Product }) {
+export default function ProductReviews({ product, onSummary }: { product: Product; onSummary: (summary: ReviewSummary) => void }) {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [rating, setRating] = useState(0);
@@ -33,6 +35,9 @@ export default function ProductReviews({ product }: { product: Product }) {
       if (!response.ok) return;
       const publicData = await response.json() as { reviews: Review[] };
       setReviews(publicData.reviews);
+      const count = publicData.reviews.length;
+      const average = count ? publicData.reviews.reduce((total, review) => total + review.rating, 0) / count : 0;
+      onSummary({ productId: product.id, count, average });
 
       const session = await fetch(sessionPath + '?session=1', { signal: controller.signal });
       if (session.ok) setSignedIn(Boolean((await session.json()).signedIn));
@@ -42,7 +47,7 @@ export default function ProductReviews({ product }: { product: Product }) {
     };
     load().catch(() => {});
     return () => controller.abort();
-  }, [product.id]);
+  }, [product.id, onSummary]);
 
   const ready = reviews !== null;
   useEffect(() => {

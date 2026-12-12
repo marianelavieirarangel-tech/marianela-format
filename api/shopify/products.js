@@ -41,7 +41,18 @@ const query = `query Catalog($after: String, $withMetafields: Boolean!) {
         { namespace: "custom", key: "care" },
         { namespace: "custom", key: "cuidado" },
         { namespace: "custom", key: "cuidados" },
-        { namespace: "shopify", key: "care-instructions" }
+        { namespace: "shopify", key: "care-instructions" },
+        { namespace: "custom", key: "fit" },
+        { namespace: "custom", key: "coverage" },
+        { namespace: "custom", key: "cups_and_support" },
+        { namespace: "custom", key: "model_size" },
+        { namespace: "custom", key: "fabric" },
+        { namespace: "custom", key: "lining" },
+        { namespace: "custom", key: "uv_protection" },
+        { namespace: "custom", key: "chlorine_resistance" },
+        { namespace: "custom", key: "stretch" },
+        { namespace: "custom", key: "comfort" },
+        { namespace: "custom", key: "craftsmanship" }
       ]) @include(if: $withMetafields) {
         namespace
         key

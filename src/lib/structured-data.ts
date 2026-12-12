@@ -1,3 +1,4 @@
+import { productDetailFields } from '@/lib/product-presentation';
 import { variantIdentifiers } from '@/lib/merchant';
 import { domesticReturnDays, returnsPolicyPath } from '@/lib/store-policy';
 import { formatProductName, type Product } from '@/data/catalog';
@@ -61,12 +62,17 @@ export function structuredData(page: PageMeta) {
 }
 
 function productData(product: Product, path: string) {
+  const additionalProperty = productDetailFields.flatMap(({ key, label }) => {
+    const value = product.details?.[key];
+    return value ? [{ '@type': 'PropertyValue', name: label, value }] : [];
+  });
   const attributes = {
     name: formatProductName(product.name),
     description: product.description,
     image: product.images?.length ? product.images : [product.image],
     brand: { '@type': 'Brand', name: product.brand || storeName },
     material: product.material || undefined,
+    ...(additionalProperty.length ? { additionalProperty } : {}),
   };
   const url = siteOrigin + path;
   const variants = (product.variants ?? []).filter((variant) => variant.currency === 'PEN' && Number.isFinite(variant.price));

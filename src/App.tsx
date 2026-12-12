@@ -23,6 +23,7 @@ import { createShopifyCheckout, fetchShopifyProducts } from '@/lib/shopify';
 
 import { categoryProducts, getPage, publishedSpecialtyCollections, siteOrigin } from '@/lib/seo';
 import { analyticItem, rememberAnalyticsCampaign, track } from '@/lib/analytics';
+import { relatedProducts } from '@/lib/product-presentation';
 import { checkoutVariant, requestedVariant, selectVariant } from '@/lib/variants';
 
 const CartDrawer = lazy(() => import('@/components/CartDrawer'));
@@ -291,7 +292,7 @@ export default function App({ initialProducts, partialCatalog = false }: { initi
   const productPage = page.product ? (
     <ProductDetail
       product={page.product}
-      related={catalogProducts.filter((item) => item.id !== page.product!.id && item.category === page.product!.category).slice(0, 4)}
+      related={relatedProducts(page.product, catalogProducts)}
       currency={currency}
       onAddToCart={handleAddToCart}
       isWishlisted={wishlist.has(page.product.id)}
