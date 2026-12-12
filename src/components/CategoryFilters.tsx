@@ -11,12 +11,14 @@ type Props = {
   currency: CurrencyCode;
   language: LanguageCode;
   invalidPrice: boolean;
+  open: boolean;
+  onToggle: (open: boolean) => void;
   onChange: (filters: CatalogFilters) => void;
 };
 
 const fieldClass = 'w-full rounded-sm border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700';
 
-export default function CategoryFilters({ products, filters, currency, language, invalidPrice, onChange }: Props) {
+export default function CategoryFilters({ products, filters, currency, language, invalidPrice, open, onToggle, onChange }: Props) {
   const label = (text: string) => translateLabel(language, text);
   const groups = useMemo(() => [
     { legend: 'Talla', options: catalogFilterOptions(products, 'size'), field: 'sizes' },
@@ -25,13 +27,13 @@ export default function CategoryFilters({ products, filters, currency, language,
   const selected = Number(filters.stock !== 'all') + filters.sizes.length + filters.colors.length + Number(Boolean(filters.minPrice || filters.maxPrice));
 
   return (
-    <details className="group rounded-sm border border-ink-200 bg-white">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 [&::-webkit-details-marker]:hidden">
+    <details open={open} onToggle={(event) => { if (event.currentTarget.open !== open) onToggle(event.currentTarget.open); }} className="group">
+      <summary className="flex min-h-11 w-[calc(50%-0.25rem)] cursor-pointer list-none items-center gap-2 rounded-sm border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-900 lg:w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 [&::-webkit-details-marker]:hidden">
         <SlidersHorizontal size={15} aria-hidden="true" />
         <span>{label('Filtros de producto')}{selected > 0 ? ` (${selected})` : ''}</span>
         <ChevronDown size={15} aria-hidden="true" className="ml-auto transition-transform group-open:rotate-180" />
       </summary>
-      <div className="grid gap-4 border-t border-ink-200 p-3 sm:grid-cols-2 lg:grid-cols-1">
+      <div className="mt-2 grid gap-4 rounded-sm border border-ink-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-1">
         {groups.map(({ field, legend, options }) => options.length > 0 && (
           <fieldset key={field} className="min-w-0">
             <legend className="mb-1 text-xs font-medium text-ink-900">{label(legend)}</legend>

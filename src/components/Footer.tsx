@@ -1,3 +1,4 @@
+import { storeWhatsApp } from '@/lib/store-contact';
 import { footerLinks } from '@/data/catalog';
 import { Instagram, Music2, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -72,7 +73,7 @@ export default function Footer({
               </a>
             </div>
             <a
-              href="https://wa.me/51949217304?text=Hola%20MARIANELA%20Vieira%2C%20necesito%20ayuda%20con%20mi%20talla."
+              href={storeWhatsApp('Hola MARIANELA Vieira, necesito ayuda con mi talla.')}
               target="_blank"
               rel="noreferrer"
               className="mt-5 inline-flex items-center gap-2 text-sm text-sand-200 transition-colors hover:text-sand-50"

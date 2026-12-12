@@ -1,8 +1,9 @@
+import { storePhone } from '@/lib/store-contact';
 import { productDetailFields } from '@/lib/product-presentation';
 import { variantIdentifiers } from '@/lib/merchant';
 import { domesticReturnDays, returnsPolicyPath } from '@/lib/store-policy';
 import { formatProductName, type Product } from '@/data/catalog';
-import { getPage, productCategoryPath, siteOrigin, storeMaps, storeName, storePhone, variantPath, type PageMeta } from '@/lib/seo';
+import { getPage, productCategoryPath, siteOrigin, storeMaps, storeName, variantPath, type PageMeta } from '@/lib/seo';
 
 const organization = {
   '@type': ['Organization', 'OnlineStore'],

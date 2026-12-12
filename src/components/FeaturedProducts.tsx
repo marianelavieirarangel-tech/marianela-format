@@ -1,5 +1,6 @@
 import { analyticItem, track } from '@/lib/analytics';
-import { productPath } from '@/lib/seo';
+import { productPath, variantPath } from '@/lib/seo';
+import { catalogSaleOffer, type CatalogOffer } from '@/lib/catalog-filters';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Product, hiddenCategoryNames, formatProductName } from '@/data/catalog';
@@ -19,9 +20,9 @@ type Props = {
 
 const filters = ['Todos', 'Novedades', 'Bikini', 'Traje de Baño', 'Fuera del Agua', 'Sale'] as const;
 
-function getProductBadge(product: Product) {
-  if (product.originalPrice && product.originalPrice > product.price) {
-    const discount = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
+function getProductBadge(product: Product, price: number, originalPrice?: number) {
+  if (originalPrice && originalPrice > price) {
+    const discount = Math.round(((originalPrice - price) / originalPrice) * 100);
     return `-${discount}%`;
   }
 
@@ -33,11 +34,13 @@ export default function FeaturedProducts({ products, currency, language = 'es', 
 
   const filtered = products
     .filter((p) => !hiddenCategoryNames.has(p.category))
-    .filter((p) => {
-      if (active === 'Todos') return true;
-      if (active === 'Sale') return p.tag === 'Sale' && p.category !== 'Bikini';
-      if (active === 'Novedades') return p.tag === 'Novedades';
-      return p.category === active;
+    .flatMap<{ product: Product; saleOffer?: CatalogOffer }>((product) => {
+      if (active === 'Sale') {
+        const saleOffer = catalogSaleOffer(product);
+        return saleOffer ? [{ product, saleOffer }] : [];
+      }
+      const matches = active === 'Todos' || (active === 'Novedades' ? product.tag === active : product.category === active);
+      return matches ? [{ product, saleOffer: undefined }] : [];
     });
 
   return (
@@ -80,11 +83,12 @@ export default function FeaturedProducts({ products, currency, language = 'es', 
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-16">
-            {filtered.map((product) => (
+            {filtered.map(({ product, saleOffer }) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 currency={currency}
+                saleOffer={saleOffer}
                 onQuickAdd={onQuickAdd}
                 onToggleWishlist={onToggleWishlist}
                 isWishlisted={wishlist.has(product.id)}
@@ -100,26 +104,32 @@ export default function FeaturedProducts({ products, currency, language = 'es', 
 function ProductCard({
   product,
   currency,
+  saleOffer,
   onQuickAdd,
   onToggleWishlist,
   isWishlisted,
 }: {
   product: Product;
   currency: CurrencyCode;
+  saleOffer?: CatalogOffer;
   onQuickAdd: (p: Product) => void;
   onToggleWishlist: (id: string) => void;
   isWishlisted: boolean;
 }) {
   const navigate = useNavigate();
   const [activeSwatch, setActiveSwatch] = useState(0);
-  const badgeText = getProductBadge(product);
+  const saleVariant = saleOffer?.variantId ? product.variants?.find((variant) => variant.id === saleOffer.variantId) : undefined;
+  const price = saleOffer?.price ?? product.price;
+  const originalPrice = saleOffer ? saleOffer.originalPrice : product.originalPrice;
+  const href = saleVariant ? variantPath(product, saleVariant.id) : productPath(product);
+  const badgeText = getProductBadge(product, price, originalPrice);
   const selectProduct = () => track('select_item', { item_list_id: '/', items: [analyticItem(product)] });
   const goToProduct = () => {
     selectProduct();
-    navigate(productPath(product));
+    navigate(href);
   };
   const activeColor = product.swatches[activeSwatch];
-  const displayImage = activeColor?.image || product.images?.[activeSwatch] || product.image;
+  const displayImage = saleVariant?.image ?? (activeColor?.image || product.images?.[activeSwatch] || product.image);
 
   return (
     <div
@@ -148,7 +158,7 @@ function ProductCard({
         {badgeText && (
           <span
             className={`absolute left-3 top-3 rounded-full border border-white/30 px-2.5 py-1.5 text-[8px] font-medium uppercase tracking-[0.18em] shadow-sm ${
-              product.originalPrice && product.originalPrice > product.price
+              originalPrice && originalPrice > price
                 ? 'bg-[#ba826b] text-[#fffaf7]'
                 : product.tag === 'Bestseller'
                 ? 'bg-[#1b1714] text-[#f8f1eb]'
@@ -180,7 +190,8 @@ function ProductCard({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onQuickAdd(product);
+              if (saleOffer) goToProduct();
+              else onQuickAdd(product);
             }}
             className="flex w-full items-center justify-center gap-2 bg-[#1b1714]/95 py-4 text-[11px] uppercase tracking-[0.22em] text-[#f9f3ee] backdrop-blur-sm transition-colors hover:bg-[#2a2220]"
           >
@@ -194,10 +205,10 @@ function ProductCard({
       <div className="px-1">
         <p className="mb-1.5 text-[10px] uppercase tracking-[0.22em] text-[#8f7e76]">{product.category}</p>
         <h3 className="mb-2 font-serif text-xl font-normal leading-tight text-[#1b1714] transition-colors group-hover:text-[#ba826b]">
-          <Link to={productPath(product)} onClick={(event) => { event.stopPropagation(); selectProduct(); }}>{formatProductName(product.name)}</Link>
+          <Link to={href} onClick={(event) => { event.stopPropagation(); selectProduct(); }}>{formatProductName(product.name)}</Link>
         </h3>
 
-        {product.swatches.length > 0 && (
+        {!saleOffer && product.swatches.length > 0 && (
           <div className="mb-3 flex items-center gap-2">
             {product.swatches.map((sw, i) => (
               <button
@@ -222,9 +233,9 @@ function ProductCard({
 
         {/* Price */}
         <div className="flex items-baseline gap-2">
-          <span className="font-numeric text-base font-medium text-[#1b1714]">{formatPrice(product.price, currency)}</span>
-          {product.originalPrice && (
-            <span className="font-numeric text-sm font-medium text-[#8f7e76] line-through">{formatPrice(product.originalPrice, currency)}</span>
+          <span className="font-numeric text-base font-medium text-[#1b1714]">{formatPrice(price, currency)}</span>
+          {originalPrice && (
+            <span className="font-numeric text-sm font-medium text-[#8f7e76] line-through">{formatPrice(originalPrice, currency)}</span>
           )}
         </div>
 

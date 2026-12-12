@@ -1,6 +1,9 @@
 import { prepaidPreparationBusinessHours } from '@/lib/store-policy';
 import { domesticReturnDays, freeLimaShippingMinimum, standardDomesticShipping, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
-import { storeMaps, storePhone } from '@/lib/seo';
+import { storeMaps } from '@/lib/seo';
+import { storePhone, storePhoneDisplay, storeWhatsApp } from '@/lib/store-contact';
+import { MessageCircle } from 'lucide-react';
+import { optimizeImageUrl, responsiveImage } from '@/lib/images';
 import { useLocation } from 'react-router-dom';
 
 type LegalSection = {
@@ -91,9 +94,9 @@ const pageContent: Record<string, { title: string; intro: string; sections: stri
   },
 };
 
-const historyImageUrl = 'https://6a97517ab0ce9b07e370fab9.imgix.net/sandbox/b138c4371eef7e0fbe381c3a38d8cffb.jpg';
+const historyImageUrl = 'https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1797036598585_494ce0a7-cafb-4d60-b060-92675f0e023a.png?v=1797109214';
 const faqDetailImageUrl = 'https://6a97517ab0ce9b07e370fab9.imgix.net/sandbox/218cdb70e2dbe7a67716d1c1b33470ee.jpg';
-const contactImageUrl = 'https://6a97517ab0ce9b07e370fab9.imgix.net/sandbox/d12b2582dbe41a3c550ec7497f3fed14.jpg';
+const contactImageUrl = 'https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789943843944.png?v=1790029285';
 const boutiqueImageUrl = 'https://6a97517ab0ce9b07e370fab9.imgix.net/sandbox/20260819_190147.jpg';
 
 const privacyPolicySections: LegalSection[] = [
@@ -393,14 +396,24 @@ export default function InfoPage() {
           <div className="order-1 lg:order-2">
             <div className="relative overflow-hidden bg-ink-50 shadow-[0_24px_60px_rgba(27,23,20,0.12)]">
               <img
-                src={historyImageUrl}
-                alt="Marianela Vieira, historia y esencia de la marca"
+                src={optimizeImageUrl(historyImageUrl, 960)}
+                srcSet={responsiveImage(historyImageUrl, [480, 720, 960])}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                alt="Bikini Triángulo negro de dos piezas con ribetes blancos y lazos"
                 className="aspect-[4/5] w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
                 loading="eager"
               />
             </div>
           </div>
         </div>
+        <section aria-labelledby="design-and-making" className="mt-14 grid gap-5 border-t border-ink-200 pt-9 lg:mt-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20 lg:pt-12">
+          <h2 id="design-and-making" className="font-serif text-3xl font-light tracking-wide text-ink-900 lg:text-4xl">Diseño y confección</h2>
+          <div className="max-w-xl space-y-4 text-base font-light leading-relaxed text-ink-700">
+            <p>Diseñamos y confeccionamos trajes de baño con siluetas de una y dos piezas. En nuestros bikinis y enterizos seleccionamos los materiales según el modelo.</p>
+            <p>La licra brasileña es uno de los tejidos que usamos. En modelos como el Bikini Triángulo, el forro cubre toda la prenda y el acolchado se puede retirar.</p>
+            <a href="/product/bikini-triangulo-negro" className="inline-block text-sm font-medium text-ink-900 underline underline-offset-4">Conoce el Bikini Triángulo</a>
+          </div>
+        </section>
       </section>
     );
   }
@@ -460,7 +473,7 @@ export default function InfoPage() {
     return (
       <section className="mx-auto max-w-6xl px-6 py-16 lg:px-10 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-20">
-          <div className="order-2 lg:order-1">
+          <div className="order-1">
             <p className="mb-4 text-xs uppercase tracking-[0.25em] text-blush-500">Marianela Vieira</p>
             <h1 className="mb-6 font-serif text-4xl font-light tracking-wide text-ink-900 lg:text-6xl">{content.title}</h1>
             <p className="mb-10 max-w-xl text-lg font-light leading-relaxed text-ink-600">{content.intro}</p>
@@ -469,22 +482,38 @@ export default function InfoPage() {
                 <p key={section} className="max-w-xl text-base font-light leading-relaxed text-ink-600">{section}</p>
               ))}
             </div>
-            <div className="mt-10 border-t border-ink-200 pt-6">
-              <p className="mb-2 text-xs uppercase tracking-[0.25em] text-blush-500">Correo corporativo</p>
-              <a
-                href="mailto:contacto@marianelavieira.com"
-                className="text-base font-light text-ink-800 transition-colors hover:text-blush-500"
-              >
-                contacto@marianelavieira.com
-              </a>
+            <div className="mt-8 space-y-5 border-t border-ink-200 pt-6">
+              <div>
+                <a
+                  href={storeWhatsApp()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-12 items-center gap-3 border border-ink-900 px-4 py-2 text-sm text-ink-900 transition-colors hover:bg-sand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  <MessageCircle size={17} strokeWidth={1.5} aria-hidden="true" />
+                  Escríbenos por WhatsApp
+                </a>
+                <p className="mt-2 text-sm text-ink-600">{storePhoneDisplay}</p>
+              </div>
+              <div>
+                <p className="mb-2 text-xs uppercase tracking-[0.25em] text-blush-500">Correo corporativo</p>
+                <a
+                  href="mailto:contacto@marianelavieira.com"
+                  className="text-base font-light text-ink-800 transition-colors hover:text-blush-500"
+                >
+                  contacto@marianelavieira.com
+                </a>
+              </div>
             </div>
           </div>
-          <div className="order-1 lg:order-2">
+          <div className="order-2">
             <div className="relative overflow-hidden bg-ink-50 shadow-[0_24px_60px_rgba(27,23,20,0.12)]">
               <img
-                src={contactImageUrl}
-                alt="Atención personalizada de Marianela Vieira"
-                className="aspect-[4/5] w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
+                src={optimizeImageUrl(contactImageUrl, 960)}
+                srcSet={responsiveImage(contactImageUrl, [480, 720, 960])}
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                alt="Bikini Aurora de estampado floral en la playa"
+                className="aspect-[4/3] w-full lg:aspect-[4/5] object-cover transition-transform duration-700 hover:scale-[1.02]"
                 loading="eager"
               />
             </div>
@@ -565,7 +594,7 @@ export default function InfoPage() {
           {content.sections.map((section) => <p key={section} className="text-base font-light leading-relaxed text-ink-600">{section}</p>)}
         </div>
         <a
-          href="https://wa.me/51949217304?text=Hola%20MARIANELA%20Vieira%2C%20necesito%20ayuda%20para%20elegir%20mi%20talla."
+          href={storeWhatsApp('Hola MARIANELA Vieira, necesito ayuda para elegir mi talla.')}
           target="_blank"
           rel="noreferrer"
           className="mt-10 inline-flex items-center gap-3 border border-[#7ccf9a] bg-[#f6fff8] px-5 py-3 text-sm font-medium uppercase tracking-widest text-ink-800 transition-colors hover:bg-[#ecfdf2]"

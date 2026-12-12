@@ -1,3 +1,4 @@
+import { storeWhatsApp } from '@/lib/store-contact';
 import { variantOriginalPrice } from '@/lib/merchant';
 import { domesticReturnDays, freeLimaShippingMinimum, prepaidPreparationBusinessHours, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
 import { selectProductEditorial } from '@/lib/product-editorial';
@@ -15,7 +16,7 @@ import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl } from '@/lib/images';
 
-import { productCategoryPath, productPath, siteOrigin, storePhone, variantPath } from '@/lib/seo';
+import { productCategoryPath, productPath, siteOrigin, variantPath } from '@/lib/seo';
 import { requestedVariant as findRequestedVariant, selectVariant } from '@/lib/variants';
 
 type Props = {
@@ -77,8 +78,8 @@ export default function ProductDetail({
   const [selectedImage, setSelectedImage] = useState(preferredImage);
   const displayName = localizedProductName(product.name, language);
   const sharePath = selectedVariant ? variantPath(product, selectedVariant.id) : productPath(product);
-  const whatsappUrl = `https://wa.me/${storePhone.replace(/\D/g, '')}`;
-  const sizeHelpUrl = `${whatsappUrl}?text=${encodeURIComponent(`Hola, ¿me pueden ayudar con las tallas de ${displayName}? ${siteOrigin + sharePath}`)}`;
+  const whatsappUrl = storeWhatsApp();
+  const sizeHelpUrl = storeWhatsApp(`Hola, ¿me pueden ayudar con las tallas de ${displayName}? ${siteOrigin + sharePath}`);
   const galleryImages = [...new Set([selectedImage, ...gallery])];
   useEffect(() => {
     setSelectedImage(preferredImage);

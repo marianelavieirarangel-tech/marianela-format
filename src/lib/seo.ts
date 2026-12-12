@@ -1,8 +1,9 @@
 import { categories, categorySlugs, formatProductName, type Product } from '@/data/catalog';
 
+import { catalogSaleOffer } from '@/lib/catalog-filters';
+
 export const siteOrigin = 'https://www.marianelavieira.com';
 export const storeName = 'Marianela Vieira';
-export const storePhone = '+51949217304';
 export const storeMaps = 'https://www.google.com/maps?cid=3761585660212077571';
 const defaultImage = `${siteOrigin}/marianela-logo.png`;
 
@@ -53,7 +54,7 @@ export function categoryProducts(products: Product[], name: string, collectionHa
   const curatedCollection = [...specialtySlugs, 'hombres'].find((slug) => departmentCopy[slug].name === name);
   return products.filter((product) => {
     if (name === 'Colección 2026') return product.collectionHandles?.includes('coleccion-2026');
-    if (name === 'Sale') return product.tag === 'Sale' && product.category !== 'Bikini';
+    if (name === 'Sale') return Boolean(catalogSaleOffer(product));
     if (name === 'Novedades') return product.tag === 'Novedades';
     if (curatedCollection) return product.collectionHandles?.includes(curatedCollection) || product.category === name;
     return product.category === name;

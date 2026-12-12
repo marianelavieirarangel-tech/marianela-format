@@ -1,16 +1,30 @@
 import { analyticItem, track } from '@/lib/analytics';
 import { Heart, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { categoryProducts, productPath } from '@/lib/seo';
+import { categoryProducts, productPath, variantPath } from '@/lib/seo';
 import { formatProductName, type Product } from '@/data/catalog';
 import { formatPrice, type CurrencyCode } from '@/lib/currency';
 import { translateLabel, type LanguageCode } from '@/lib/language';
 import { optimizeImageUrl, responsiveImage } from '@/lib/images';
-import { catalogMatchPrice, emptyCatalogFilters, getCatalogCriteria, type CatalogFilters } from '@/lib/catalog-filters';
+import { catalogMatchOffer, emptyCatalogFilters, getCatalogCriteria, type CatalogFilters, type CatalogOffer } from '@/lib/catalog-filters';
 import CategoryFilters from './CategoryFilters';
 
+const editorialFilters = ['Todos', 'Novedades', 'Bestseller', 'Sale'] as const;
+
+type CatalogSelection = {
+  currency: CurrencyCode;
+  filters: CatalogFilters;
+  editorial: (typeof editorialFilters)[number];
+  sort: 'featured' | 'price-asc' | 'price-desc';
+  filtersOpen: boolean;
+};
+
+export type CatalogView = { selection: CatalogSelection; scrollTop: number };
+
 type Props = {
+  categoryKey: string;
+  views: Map<string, CatalogView>;
   products: Product[];
   categoryName: string;
   collectionHandle?: string;
@@ -22,20 +36,18 @@ type Props = {
   language: LanguageCode;
 };
 
-function getProductBadge(product: Product) {
-  if (product.originalPrice && product.originalPrice > product.price) {
-    const discount = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
+function getProductBadge(product: Product, price: number, originalPrice?: number) {
+  if (originalPrice && originalPrice > price) {
+    const discount = Math.round(((originalPrice - price) / originalPrice) * 100);
     return `-${discount}%`;
   }
 
   return product.tag ?? '';
 }
 
-export default function CategoryProducts(props: Props) {
-  return <CategoryResults key={props.collectionHandle ?? props.categoryName} {...props} />;
-}
-
-function CategoryResults({
+export default function CategoryProducts({
+  categoryKey,
+  views,
   categoryName,
   collectionHandle,
   description,
@@ -46,36 +58,61 @@ function CategoryResults({
   onBack,
   language,
 }: Props) {
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
-  const [activeFilter, setActiveFilter] = useState<'Todos' | 'Novedades' | 'Bestseller' | 'Sale'>('Todos');
-  const [catalogSelection, setCatalogSelection] = useState({ currency, filters: emptyCatalogFilters });
-  const filters = catalogSelection.currency === currency ? catalogSelection.filters : { ...catalogSelection.filters, minPrice: '', maxPrice: '' };
-  const setFilters = (next: CatalogFilters) => setCatalogSelection({ currency, filters: next });
+  const [selection, setSelection] = useState<CatalogSelection>(() => views.get(categoryKey)?.selection ?? {
+    currency, filters: emptyCatalogFilters, editorial: 'Todos', sort: 'featured', filtersOpen: false,
+  });
+  const { editorial: activeFilter, sort: sortBy, filtersOpen } = selection;
+  const filters = selection.currency === currency ? selection.filters : { ...selection.filters, minPrice: '', maxPrice: '' };
+  const updateSelection = (changes: Partial<CatalogSelection>) => {
+    const next = { ...selection, currency, filters, ...changes };
+    views.set(categoryKey, { selection: next, scrollTop: window.scrollY });
+    setSelection(next);
+  };
+
+  const rememberScroll = useCallback(() => {
+    const view = views.get(categoryKey);
+    if (view) view.scrollTop = window.scrollY;
+  }, [views, categoryKey]);
+
+  useEffect(() => {
+    const previousTop = views.get(categoryKey)?.scrollTop ?? 0;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: previousTop, left: 0, behavior: 'instant' });
+      window.addEventListener('scroll', rememberScroll, { passive: true });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', rememberScroll);
+    };
+  }, [views, categoryKey, rememberScroll]);
+
   const criteria = getCatalogCriteria(filters);
   const isSaleSection = categoryName === 'Sale';
+  const saleOnly = isSaleSection || activeFilter === 'Sale';
   const collectionProducts = useMemo(() => categoryProducts(products, categoryName, collectionHandle), [products, categoryName, collectionHandle]);
 
   const filtered = collectionProducts.flatMap((product) => {
-    if (activeFilter !== 'Todos' && product.tag !== activeFilter) return [];
-    const matchPrice = catalogMatchPrice(product, criteria, currency);
-    return matchPrice === undefined ? [] : [{ product, matchPrice }];
+    if (activeFilter !== 'Todos' && activeFilter !== 'Sale' && product.tag !== activeFilter) return [];
+    const offer = catalogMatchOffer(product, criteria, currency, saleOnly);
+    return offer ? [{ product, offer }] : [];
   }).sort((a, b) => {
-    if (sortBy === 'price-asc') return a.matchPrice - b.matchPrice;
-    if (sortBy === 'price-desc') return b.matchPrice - a.matchPrice;
+    if (sortBy === 'price-asc') return a.offer.price - b.offer.price;
+    if (sortBy === 'price-desc') return b.offer.price - a.offer.price;
     return 0;
   });
   const isEmptyCollection = categoryName === 'Colección 2026' && collectionProducts.length === 0;
   const hasFilters = criteria.active || activeFilter !== 'Todos';
-  const clearFilters = () => {
-    setFilters(emptyCatalogFilters);
-    setActiveFilter('Todos');
-  };
+  const clearFilters = () => updateSelection({ filters: emptyCatalogFilters, editorial: 'Todos' });
   const clearLabel = translateLabel(language, 'Limpiar filtros');
+
+  useEffect(() => {
+    if (!views.has(categoryKey)) views.set(categoryKey, { selection, scrollTop: 0 });
+  }, [views, categoryKey, selection]);
 
   return (
     <section className={`min-h-screen ${isEmptyCollection ? 'bg-ink-900' : 'bg-white'}`}>
-      <div className={isEmptyCollection ? 'w-full px-0 pb-0' : 'mx-auto w-full max-w-[1560px] px-4 pt-6 pb-20 lg:px-5 lg:pt-8 xl:px-6'}>
-        <div className={`grid gap-10 ${isEmptyCollection ? '' : 'lg:grid-cols-[230px_minmax(0,1fr)] xl:gap-12'}`}>
+      <div className={isEmptyCollection ? 'w-full px-0 pb-0' : 'mx-auto w-full max-w-[1560px] px-4 pt-3 pb-20 lg:px-5 lg:pt-8 xl:px-6'}>
+        <div className={`grid gap-4 lg:gap-10 ${isEmptyCollection ? '' : 'lg:grid-cols-[230px_minmax(0,1fr)] xl:gap-12'}`}>
           {!isEmptyCollection && <aside className="lg:sticky lg:top-24 lg:h-fit lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-1">
             <button
               type="button"
@@ -86,7 +123,7 @@ function CategoryResults({
               <span>{translateLabel(language, 'Volver')}</span>
             </button>
 
-            <h1 className={`mt-8 font-serif font-light tracking-wide leading-tight ${
+            <h1 className={`mt-3 font-serif lg:mt-8 font-light tracking-wide leading-tight ${
               isSaleSection
                 ? 'text-[2.6rem] text-[#c62828] lg:text-[3.3rem]'
                 : 'text-4xl text-ink-900 lg:text-[2.8rem]'
@@ -94,36 +131,41 @@ function CategoryResults({
               {translateLabel(language, categoryName)}
             </h1>
 
-            <p className="mt-4 text-sm leading-relaxed text-ink-700">{description}</p>
-            <p role="status" className="mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-500">
-              {filtered.length} {translateLabel(language, filtered.length === 1 ? 'Producto' : 'Productos')}
+            <p className="mt-2 text-sm leading-relaxed text-ink-700 lg:mt-4">
+              <span className="line-clamp-2 lg:hidden">{description.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? description}</span>
+              <span className="hidden lg:inline">{description}</span>
             </p>
 
-            <div className="mt-7 space-y-6">
-              {collectionProducts.length > 0 && (
-                <CategoryFilters products={collectionProducts} filters={filters} currency={currency} language={language} invalidPrice={criteria.invalidPrice} onChange={setFilters} />
-              )}
-              {hasFilters && <button type="button" onClick={clearFilters} className="min-h-10 text-sm font-medium text-ink-800 underline underline-offset-4">{clearLabel}</button>}
-              <div>
-                <label className="relative block">
-                  <span className="mb-3.5 block text-[9px] uppercase tracking-[0.28em] font-medium text-ink-500">{translateLabel(language, 'Ordenar por')}</span>
+            {collectionProducts.length > 0 && <div className="mt-4 space-y-3 lg:mt-6 lg:space-y-5">
+              <div className="relative">
+                <CategoryFilters
+                  products={collectionProducts}
+                  filters={filters}
+                  currency={currency}
+                  language={language}
+                  invalidPrice={criteria.invalidPrice}
+                  open={filtersOpen}
+                  onToggle={(open) => updateSelection({ filtersOpen: open })}
+                  onChange={(filters) => updateSelection({ filters })}
+                />
+                <label className="absolute right-0 top-0 w-[calc(50%-0.25rem)] lg:relative lg:mt-4 lg:block lg:w-full">
+                  <span className="sr-only lg:not-sr-only lg:mb-2 lg:block lg:text-[10px] lg:uppercase lg:tracking-widest lg:text-ink-500">{translateLabel(language, 'Ordenar por')}</span>
                   <select
                     value={sortBy}
-                    onChange={(event) => setSortBy(event.target.value as 'featured' | 'price-asc' | 'price-desc')}
-                    className="w-full appearance-none rounded-sm border border-ink-200 bg-white px-4 py-3 pr-9 text-[11px] font-medium uppercase tracking-[0.18em] text-ink-800 outline-none transition-all duration-200 hover:border-ink-400 focus:border-ink-900 focus:ring-1 focus:ring-ink-900/10"
+                    onChange={(event) => updateSelection({ sort: event.target.value as CatalogSelection['sort'] })}
+                    className="min-h-11 w-full appearance-none rounded-sm border border-ink-200 bg-white px-3 pr-7 text-xs font-medium text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700"
                   >
                     <option value="featured">{translateLabel(language, 'Destacados')}</option>
                     <option value="price-asc">{translateLabel(language, 'Menor precio')}</option>
                     <option value="price-desc">{translateLabel(language, 'Mayor precio')}</option>
                   </select>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 text-[10px]">▾</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3 text-[10px] text-ink-500">▾</span>
                 </label>
               </div>
 
-              <div>
-                <p className="mb-4 text-[9px] uppercase tracking-[0.28em] font-medium text-ink-500">{translateLabel(language, 'Filtrar por')}</p>
-                <div className="space-y-2.5">
-                  {(['Todos', 'Novedades', 'Bestseller', 'Sale'] as const).map((filter) => {
+              <div aria-label={translateLabel(language, 'Filtrar por')} role="group">
+                <div className="flex flex-wrap gap-1.5 lg:gap-2">
+                  {editorialFilters.map((filter) => {
                     const isSaleFilter = filter === 'Sale';
                     const isSelected = activeFilter === filter;
 
@@ -132,8 +174,8 @@ function CategoryResults({
                         key={filter}
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => setActiveFilter(filter)}
-                        className={`w-full px-3.5 py-2.5 text-left text-[10px] font-medium uppercase tracking-[0.18em] border transition-all duration-200 rounded-sm ${
+                        onClick={() => updateSelection({ editorial: filter })}
+                        className={`min-h-9 rounded-sm border px-2.5 py-1.5 text-[10px] font-medium tracking-wide transition-colors lg:px-3 lg:text-xs ${
                           isSelected
                             ? isSaleFilter
                               ? 'bg-[#c62828] text-white border-[#c62828] shadow-[0_6px_16px_rgba(198,40,40,0.2)]'
@@ -149,18 +191,26 @@ function CategoryResults({
                   })}
                 </div>
               </div>
+            </div>}
+            <div className="mt-2 flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:mt-4">
+              <p role="status" className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-500">
+                {filtered.length} {translateLabel(language, filtered.length === 1 ? 'Producto' : 'Productos')}
+              </p>
+              {hasFilters && <button type="button" onClick={clearFilters} className="min-h-8 text-xs text-ink-800 underline underline-offset-4">{clearLabel}</button>}
             </div>
           </aside>}
 
           <div className={isEmptyCollection ? 'min-w-0' : ''}>
             <div className="grid grid-cols-1 gap-x-5 gap-y-12 bg-white md:grid-cols-2 xl:grid-cols-3 xl:gap-x-px">
-              {filtered.map(({ product, matchPrice }) => (
+              {filtered.map(({ product, offer }) => (
                 <ProductCard
-                  key={product.id}
+                  key={`${product.id}-${saleOnly ? offer.variantId ?? "sale" : "catalog"}`}
                   product={product}
                   currency={currency}
-                  matchPriceLabel={criteria.active && matchPrice !== product.price
-                    ? `${translateLabel(language, 'Precio de variante')}: ${formatPrice(matchPrice, currency)}` : undefined}
+                  saleOffer={saleOnly ? offer : undefined}
+                  matchPriceLabel={!saleOnly && criteria.active && offer.price !== product.price
+                    ? `${translateLabel(language, 'Precio de variante')}: ${formatPrice(offer.price, currency)}` : undefined}
+                  onOpenProduct={rememberScroll}
                   onToggleWishlist={onToggleWishlist}
                   isWishlisted={wishlist.has(product.id)}
                 />
@@ -198,21 +248,32 @@ function ProductCard({
   product,
   currency,
   matchPriceLabel,
+  saleOffer,
+  onOpenProduct,
   onToggleWishlist,
   isWishlisted,
 }: {
   product: Product;
   currency: CurrencyCode;
   matchPriceLabel?: string;
+  saleOffer?: CatalogOffer;
+  onOpenProduct: () => void;
   onToggleWishlist: (productId: string) => void;
   isWishlisted: boolean;
 }) {
   const navigate = useNavigate();
-  const badgeText = getProductBadge(product);
+  const price = saleOffer?.price ?? product.price;
+  const originalPrice = saleOffer ? saleOffer.originalPrice : product.originalPrice;
+  const href = saleOffer?.variantId ? variantPath(product, saleOffer.variantId) : productPath(product);
+  const badgeText = getProductBadge(product, price, originalPrice);
   const [imageIndex, setImageIndex] = useState(0);
-  const images = [product.image, ...(product.images ?? []).filter((image) => image !== product.image)];
+  const saleImage = saleOffer?.variantId ? product.variants?.find((variant) => variant.id === saleOffer.variantId)?.image : undefined;
+  const images = [...new Set([saleImage ?? product.image, product.image, ...(product.images ?? [])])];
   const displayedImage = images[imageIndex] ?? product.image;
-  const selectProduct = () => track('select_item', { items: [analyticItem(product)] });
+  const selectProduct = () => {
+    onOpenProduct();
+    track('select_item', { items: [analyticItem(product)] });
+  };
   const hasMultipleImages = images.length > 1;
 
   return (
@@ -222,7 +283,7 @@ function ProductCard({
       {/* Image */}
       <div 
         className="relative mb-4 aspect-[4/5] cursor-pointer overflow-hidden rounded-[22px] bg-white xl:mb-0 xl:aspect-[2/3] xl:rounded-none"
-        onClick={() => { selectProduct(); navigate(productPath(product)); }}
+        onClick={() => { selectProduct(); navigate(href); }}
       >
         <img
           width={product.imageDimensions?.[displayedImage]?.width}
@@ -292,7 +353,7 @@ function ProductCard({
         <h3 
           className="mb-2 cursor-pointer font-serif text-[1.35rem] leading-tight text-[#1b1714] transition-colors hover:text-[#ba826b]"
         >
-          <Link to={productPath(product)} onClick={selectProduct}>{formatProductName(product.name)}</Link>
+          <Link to={href} onClick={selectProduct}>{formatProductName(product.name)}</Link>
         </h3>
         <p className="mb-3 min-h-[2.5rem] text-sm font-light leading-relaxed text-[#6c5f59] line-clamp-2 xl:hidden">
           {product.description}
@@ -300,9 +361,9 @@ function ProductCard({
 
         {/* Price */}
         <div className="flex items-center gap-2">
-          <span className="font-numeric text-[1.02rem] font-medium text-[#1b1714]">{formatPrice(product.price, currency)}</span>
-          {product.originalPrice && (
-            <span className="font-numeric text-sm font-medium text-[#8f7e76] line-through">{formatPrice(product.originalPrice, currency)}</span>
+          <span className="font-numeric text-[1.02rem] font-medium text-[#1b1714]">{formatPrice(price, currency)}</span>
+          {originalPrice && (
+            <span className="font-numeric text-sm font-medium text-[#8f7e76] line-through">{formatPrice(originalPrice, currency)}</span>
           )}
         </div>
         {matchPriceLabel && <p className="mt-1 text-sm text-ink-700">{matchPriceLabel}</p>}
@@ -322,7 +383,7 @@ function ProductCard({
                 }}
                 title={swatch.name}
                 aria-label={`Ver ${formatProductName(product.name)} en color ${swatch.name}`}
-                onClick={() => navigate(`${productPath(product)}?color=${encodeURIComponent(swatch.name)}`)}
+                onClick={() => { onOpenProduct(); navigate(`${productPath(product)}?color=${encodeURIComponent(swatch.name)}`); }}
               />
             ))}
           </div>

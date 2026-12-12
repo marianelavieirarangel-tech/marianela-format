@@ -5,7 +5,7 @@ import Hero from '@/components/Hero';
 import CategoryGrid from '@/components/CategoryGrid';
 import FeaturedProducts from '@/components/FeaturedProducts';
 import EditorialBanner from '@/components/EditorialBanner';
-import CategoryProducts from '@/components/CategoryProducts';
+import CategoryProducts, { type CatalogView } from '@/components/CategoryProducts';
 import ProductDetail from '@/components/ProductDetail';
 import CheckoutPage from '@/components/CheckoutPage';
 import Footer from '@/components/Footer';
@@ -73,6 +73,7 @@ function readStoredLanguage(): LanguageCode {
 export default function App({ initialProducts, partialCatalog = false }: { initialProducts?: Product[]; partialCatalog?: boolean }) {
   const location = useLocation();
   const initialPath = useRef(location.pathname);
+  const collectionViews = useRef(new Map<string, CatalogView>());
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -104,9 +105,10 @@ export default function App({ initialProducts, partialCatalog = false }: { initi
     setStorageLoaded(true);
   }, []);
 
+  const isCollection = Boolean(page.category);
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [location.pathname]);
+    if (!isCollection) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname, isCollection]);
 
   useEffect(() => {
     if (navigatingWithPartialCatalog) return;
@@ -305,6 +307,8 @@ export default function App({ initialProducts, partialCatalog = false }: { initi
 
   const categoryPage = page.category ? (
     <CategoryProducts
+      categoryKey={page.path}
+      views={collectionViews.current}
       categoryName={page.category.name}
       collectionHandle={page.category.collectionHandle}
       description={page.category.description}

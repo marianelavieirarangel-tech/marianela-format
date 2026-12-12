@@ -1,4 +1,5 @@
 import type { Product } from '@/data/catalog';
+import { variantOriginalPrice } from '@/lib/merchant';
 import { currencyRates, type CurrencyCode } from '@/lib/currency';
 
 export type CatalogFilters = {
@@ -38,20 +39,41 @@ export function getCatalogCriteria(filters: CatalogFilters) {
   };
 }
 
-export function catalogMatchPrice(product: Product, criteria: ReturnType<typeof getCatalogCriteria>, currency: CurrencyCode) {
-  if (!criteria.active) return product.price;
+export type CatalogOffer = { price: number; originalPrice?: number; variantId?: string };
+
+export function catalogMatchOffer(
+  product: Product,
+  criteria: ReturnType<typeof getCatalogCriteria>,
+  currency: CurrencyCode,
+  saleOnly = false,
+): CatalogOffer | undefined {
+  if (!criteria.active && !saleOnly) return { price: product.price, originalPrice: product.originalPrice };
   if (criteria.invalidPrice) return undefined;
 
-  const variants = product.variants?.length ? product.variants : [{ price: product.price, available: product.availableForSale }];
-  let lowest: number | undefined;
+  const variants = product.variants?.length
+    ? product.variants
+    : [{ price: product.price, available: product.availableForSale, compareAtPrice: product.originalPrice }];
+  let lowest: CatalogOffer | undefined;
   for (const variant of variants) {
     if (criteria.sizes.size && !criteria.sizes.has(optionKey('size' in variant ? variant.size : undefined))) continue;
     if (criteria.colors.size && !criteria.colors.has(optionKey('color' in variant ? variant.color : undefined))) continue;
     if (criteria.stock !== 'all' && variant.available !== (criteria.stock === 'available')) continue;
     if (!Number.isFinite(variant.price) || variant.price < 0) continue;
+    const originalPrice = 'id' in variant
+      ? variantOriginalPrice(variant)
+      : Number.isFinite(variant.compareAtPrice) && variant.compareAtPrice! > variant.price ? variant.compareAtPrice : undefined;
+    if (saleOnly && originalPrice === undefined) continue;
     const price = Number((variant.price * currencyRates[currency]).toFixed(2));
     if ((criteria.minPrice !== undefined && price < criteria.minPrice) || (criteria.maxPrice !== undefined && price > criteria.maxPrice)) continue;
-    if (lowest === undefined || variant.price < lowest) lowest = variant.price;
+    if (!lowest || variant.price < lowest.price) {
+      lowest = { price: variant.price, originalPrice, variantId: 'id' in variant ? variant.id : undefined };
+    }
   }
   return lowest;
+}
+
+const unfilteredCriteria = getCatalogCriteria(emptyCatalogFilters);
+
+export function catalogSaleOffer(product: Product) {
+  return catalogMatchOffer(product, unfilteredCriteria, 'PEN', true);
 }

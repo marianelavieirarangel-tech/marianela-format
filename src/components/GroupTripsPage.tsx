@@ -1,3 +1,4 @@
+import { storeWhatsApp } from '@/lib/store-contact';
 import { useEffect, useState } from 'react';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import type { LanguageCode } from '@/lib/language';
@@ -236,7 +237,7 @@ export default function GroupTripsPage({ language }: Props) {
     title: localized.moments[index],
   }));
   const appointment = appointmentCopy[language];
-  const whatsappUrl = `https://wa.me/51949217304?text=${encodeURIComponent(localized.whatsappMessage)}`;
+  const whatsappUrl = storeWhatsApp(localized.whatsappMessage);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
