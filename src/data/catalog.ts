@@ -35,6 +35,7 @@ export type Product = {
   material?: string;
   details?: Partial<Record<ProductDetailKey, string>>;
   care?: string;
+  editorial?: { heading?: string; intro?: string };
   tag?: 'Novedades' | 'Sale' | 'Bestseller';
   description: string;
   collectionHandles?: string[];

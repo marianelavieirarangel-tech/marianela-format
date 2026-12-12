@@ -1,9 +1,10 @@
 import { variantOriginalPrice } from '@/lib/merchant';
 import { domesticReturnDays, freeLimaShippingMinimum, prepaidPreparationBusinessHours, returnsPolicyPath, shippingPolicyPath } from '@/lib/store-policy';
-import { productDetailFields } from '@/lib/product-presentation';
+import { selectProductEditorial } from '@/lib/product-editorial';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, MessageCircle, PackageCheck, Star, Truck } from 'lucide-react';
+import ProductEditorial from '@/components/ProductEditorial';
 import ProductGallery from '@/components/ProductGallery';
 import PaymentTrust from '@/components/PaymentTrust';
 import ProductReviews, { type ReviewSummary } from '@/components/ProductReviews';
@@ -50,7 +51,6 @@ export default function ProductDetail({
   const [sizeError, setSizeError] = useState(false);
   const [selectedColor, setSelectedColor] = useState(preferredColor);
   const [showAllColors, setShowAllColors] = useState(false);
-  const [openInfo, setOpenInfo] = useState<'description' | 'material' | 'care' | null>('description');
   const variants = product.variants ?? [];
   const hasVariants = variants.length > 0;
   const sizes = [...new Set(hasVariants
@@ -69,14 +69,7 @@ export default function ProductDetail({
   const price = selectedVariant?.price ?? product.price;
   const savings = originalPrice && originalPrice > price && (!hasVariants || selectedVariant)
     ? originalPrice - price : 0;
-  const details = productDetailFields.flatMap((field) => {
-    const value = product.details?.[field.key];
-    return value ? [{ ...field, value }] : [];
-  });
-  const fitDetails = details.filter((field) => field.fit).slice(0, 3);
-  const garmentDetails = details.filter((field) => !fitDetails.some(({ key }) => key === field.key));
-  const description = product.description.trim() === 'Una pieza de Marianela Vieira.' ? '' : product.description.trim();
-  const brief = description.length <= 180 ? description : '';
+  const editorial = selectProductEditorial(product, showSizeInfo);
   const colorHasStock = hasVariants ? (requiresSize ? availableSizes.size > 0 : Boolean(activeVariant)) : product.availableForSale;
   const available = selectedVariant?.available ?? colorHasStock;
   const gallery = product.images?.length ? product.images : [product.image];
@@ -91,7 +84,6 @@ export default function ProductDetail({
     setSelectedImage(preferredImage);
     setSelectedColor(preferredColor);
     setShowAllColors(false);
-    setOpenInfo('description');
     setSelectedSize(preferredSize);
     setSizeError(false);
   }, [preferredColor, preferredImage, preferredSize, product.id]);
@@ -174,7 +166,6 @@ export default function ProductDetail({
               </button>
             </div>
 
-            {brief && <p className="mb-5 text-sm leading-relaxed text-ink-700">{brief}</p>}
             {showSizeInfo && (
               <div className="mb-3 lg:mb-6">
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -211,9 +202,9 @@ export default function ProductDetail({
                     {translateLabel(language, 'Consultar talla por WhatsApp')}
                   </a>
                 )}
-                {fitDetails.length > 0 && (
-                  <dl className="mt-3 space-y-1 border-l border-ink-200 pl-3 text-sm leading-snug text-ink-700">
-                    {fitDetails.map(({ key, label, value }) => (
+                {editorial.fit.length > 0 && (
+                  <dl className="mt-3 space-y-1 break-words text-sm leading-relaxed text-ink-700">
+                    {editorial.fit.map(({ key, label, value }) => (
                       <div key={key}><dt className="inline font-medium">{label} · </dt><dd className="inline">{value}</dd></div>
                     ))}
                   </dl>
@@ -303,46 +294,7 @@ export default function ProductDetail({
               </ul>
             </div>
 
-            {(garmentDetails.length > 0 || (!showSizeInfo && fitDetails.length > 0)) && (
-              <section className="mb-5" aria-label="Detalles de la prenda">
-                <h2 className="mb-2 font-serif text-xl text-ink-900">Detalles de la prenda</h2>
-                <dl className="divide-y divide-ink-100 border-y border-ink-100 text-sm text-ink-700">
-                  {(showSizeInfo ? garmentDetails : details).map(({ key, label, value }) => (
-                    <div key={key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5">
-                      <dt className="font-medium">{label}</dt><dd className="break-words">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-
-            <div className="mb-8 border-t border-[#e3d8ce]">
-              {[
-                ...(!brief && description ? [{ key: 'description' as const, label: 'Descripción', value: description }] : []),
-                ...(product.material ? [{ key: 'material' as const, label: 'Materiales', value: product.material }] : []),
-                { key: 'care' as const, label: 'Instrucciones de cuidado', value: product.care ?? 'Sigue las instrucciones de cuidado indicadas en la etiqueta de la prenda.' },
-              ].map((item) => {
-                const isOpen = openInfo === item.key;
-                return (
-                  <div key={item.key} className="border-b border-[#e3d8ce]">
-                    <button
-                      type="button"
-                      onClick={() => setOpenInfo(isOpen ? null : item.key)}
-                      className="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left text-base font-medium text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-900"
-                      aria-expanded={isOpen}
-                    >
-                      {item.label}
-                      <span aria-hidden="true" className="text-xl font-light leading-none">{isOpen ? '−' : '+'}</span>
-                    </button>
-                    {isOpen && (
-                      <p className="whitespace-pre-line break-words pb-4 text-base leading-relaxed text-ink-800">
-                        {item.value}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <ProductEditorial key={product.id} content={editorial} />
 
             <div className="flex flex-wrap items-center gap-x-4 text-sm">
               <Link to={productCategoryPath(product)} className="underline underline-offset-4">Ver más de {product.category}</Link>

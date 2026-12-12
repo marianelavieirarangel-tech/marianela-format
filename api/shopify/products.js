@@ -52,7 +52,9 @@ const query = `query Catalog($after: String, $withMetafields: Boolean!) {
         { namespace: "custom", key: "chlorine_resistance" },
         { namespace: "custom", key: "stretch" },
         { namespace: "custom", key: "comfort" },
-        { namespace: "custom", key: "craftsmanship" }
+        { namespace: "custom", key: "craftsmanship" },
+        { namespace: "custom", key: "editorial_heading" },
+        { namespace: "custom", key: "editorial_intro" }
       ]) @include(if: $withMetafields) {
         namespace
         key

@@ -247,7 +247,7 @@ export async function fetchShopifyProducts() {
 }
 
 export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
-  const products = result.products.nodes
+  return result.products.nodes
     .filter((product) => product.featuredImage || product.images.nodes[0])
     .map((product): Product => {
       const variant = product.variants.nodes[0];
@@ -339,6 +339,10 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
           const value = metadata.get(key)?.value.trim();
           return value && !isShopifyId(value) ? [[key, value]] : [];
         })),
+        editorial: {
+          heading: metadata.get('editorial_heading')?.value.trim() || undefined,
+          intro: metadata.get('editorial_intro')?.value.trim() || undefined,
+        },
         care: (() => {
           const careMetafield = metadata.get('care-instructions')
             ?? metadata.get('care')
@@ -351,21 +355,6 @@ export function mapShopifyCatalog(result: ShopifyCatalogResponse) {
         shopifyVariantId: variant?.id,
       };
     });
-
-  const careByCategory = new Map<Product['category'], string>();
-  for (const product of products) {
-    if (product.care && !careByCategory.has(product.category)) {
-      careByCategory.set(product.category, product.care);
-    }
-  }
-  const sharedCareInstructions = products.find((product) => product.care)?.care;
-
-  return products.map((product) => {
-    if (product.care) return product;
-    const categoryCare = careByCategory.get(product.category);
-    const care = categoryCare ?? sharedCareInstructions;
-    return care ? { ...product, care } : product;
-  });
 }
 
 export async function createShopifyCheckout(items: { variantId?: string; quantity: number }[], cartId?: string | null): Promise<{ checkoutUrl: string; cartId?: string }> {
