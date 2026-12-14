@@ -5,11 +5,19 @@
 @layer base {
   :root {
     --font-numeric: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --site-announcement-height: 37px;
+    --site-nav-height: 72px;
+    --site-header-height: calc(var(--site-announcement-height) + var(--site-nav-height));
+    --site-nav-target: 44px;
+    --site-nav-icon: 22px;
+    --site-logo-image: 94px;
+    --site-nav-inset: clamp(6px, calc(10vw - 26px), 16px);
   }
 
   html {
     scroll-behavior: smooth;
     scrollbar-gutter: stable;
+    scroll-padding-top: var(--site-header-height);
   }
   body {
     @apply bg-white text-ink-800 font-sans antialiased;
@@ -38,6 +46,96 @@
   .btn-outline {
     @apply inline-flex items-center justify-center px-10 py-4 border border-ink-800 text-ink-800 text-xs uppercase tracking-widest transition-all duration-500 hover:bg-ink-900 hover:text-sand-50 hover:tracking-ultra;
   }
+  .site-announcement {
+    height: var(--site-announcement-height);
+  }
+  .site-announcement-message {
+    font-size: 10px;
+  }
+  .site-header {
+    top: var(--site-announcement-height);
+  }
+  .site-header-row {
+    height: var(--site-nav-height);
+  }
+  .site-header-transparent {
+    background-image: linear-gradient(to bottom, rgb(21 17 13 / 32%), transparent);
+  }
+  .site-header-desktop {
+    display: none;
+  }
+  .site-menu-toggle {
+    left: var(--site-nav-inset);
+  }
+  .site-header-mobile-actions {
+    display: flex;
+    right: var(--site-nav-inset);
+  }
+  .site-header-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--site-nav-target);
+    height: var(--site-nav-target);
+  }
+  .site-header-control > svg {
+    width: var(--site-nav-icon);
+    height: var(--site-nav-icon);
+  }
+  .site-bag-count {
+    top: 8%;
+    right: 8%;
+    width: 1rem;
+    height: 1rem;
+    font-size: 9px;
+  }
+  .site-brand {
+    left: 50%;
+    transform: translateX(-50%);
+    width: var(--site-nav-target);
+    height: var(--site-nav-target);
+  }
+  .site-brand img {
+    height: var(--site-logo-image);
+  }
+  .site-language-menu {
+    right: var(--site-nav-inset);
+    width: 180px;
+  }
+  .site-mobile-drawer-panel {
+    max-width: 24rem;
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --site-nav-height: 84px;
+      --site-logo-image: 96px;
+    }
+    .site-announcement-message {
+      font-size: 11px;
+      font-weight: 300;
+    }
+    .site-header-desktop {
+      display: flex;
+    }
+    .site-header .site-menu-toggle,
+    .site-header-mobile-actions,
+    .site-language-menu,
+    .site-mobile-drawer {
+      display: none;
+    }
+    .site-header-transparent {
+      background-image: none;
+    }
+    .site-brand {
+      left: 1.5rem;
+      width: auto;
+      height: auto;
+      transform: none;
+    }
+  }
+  .hero-copy {
+    @apply max-w-xl;
+  }
   .hero-actions {
     @apply flex w-full max-w-[310px] flex-col gap-3 sm:max-w-none sm:flex-row sm:gap-4;
   }
@@ -50,8 +148,79 @@
 
   /* A phone in desktop-site mode can report a wide layout while remaining touch-only. */
   @media (min-width: 640px) and (max-width: 1100px) and (max-aspect-ratio: 2/3) and (pointer: coarse) {
+    :root {
+      --site-announcement-height: clamp(37px, 6.6vw, 72px);
+      --site-nav-height: clamp(72px, 17vw, 175px);
+      --site-nav-target: clamp(44px, 11.2vw, 120px);
+      --site-nav-icon: clamp(22px, 5.5vw, 60px);
+      --site-logo-image: clamp(94px, 22vw, 230px);
+      --site-nav-inset: clamp(6px, 2.5vw, 30px);
+    }
+    .site-announcement-message {
+      font-size: clamp(11px, 2.65vw, 29px);
+      font-weight: 400;
+    }
+    .site-header-desktop {
+      display: none;
+    }
+    .site-header .site-menu-toggle {
+      display: inline-flex;
+    }
+    .site-header-mobile-actions {
+      display: flex;
+    }
+    .site-language-menu,
+    .site-mobile-drawer {
+      display: block;
+    }
+    .site-brand {
+      left: 50%;
+      width: var(--site-nav-target);
+      height: var(--site-nav-target);
+      transform: translateX(-50%);
+    }
+    .site-header-transparent {
+      background-image: linear-gradient(to bottom, rgb(21 17 13 / 32%), transparent);
+    }
+    .site-bag-count {
+      width: 3.2vw;
+      height: 3.2vw;
+      font-size: 2vw;
+    }
+    .site-language-menu {
+      width: min(46vw, 460px);
+    }
+    .site-language-menu button {
+      min-height: calc(var(--site-nav-target) * 0.85);
+      font-size: clamp(12px, 2.8vw, 30px);
+    }
+    .site-language-menu button span:last-child {
+      font-size: clamp(10px, 2vw, 22px);
+    }
+    .site-mobile-drawer-panel {
+      max-width: min(78vw, 760px);
+    }
+    .site-mobile-drawer-panel nav button,
+    .site-mobile-drawer-panel nav a {
+      min-height: calc(var(--site-nav-target) * 0.85);
+      font-size: clamp(22px, 4vw, 42px);
+    }
+    .hero-copy {
+      max-width: 70vw;
+    }
+    .hero-copy .hero-kicker {
+      font-size: clamp(11px, 2.55vw, 28px);
+      letter-spacing: 0.2em;
+    }
+    .hero-copy .hero-title {
+      font-size: clamp(60px, 9.6vw, 106px);
+    }
+    .hero-copy .hero-description {
+      max-width: 63vw;
+      font-size: clamp(16px, 3.35vw, 36px);
+    }
     .hero-actions {
-      max-width: 58vw;
+      max-width: min(58vw, 35rem);
       flex-direction: column;
     }
     .hero-action {

@@ -60,16 +60,16 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
 
       {/* Content */}
       <div className="relative h-full mx-auto max-w-7xl px-6 lg:px-10 flex items-center">
-        <div className="max-w-xl">
-          <p className="text-sand-200 text-[11px] tracking-ultra uppercase mb-6 animate-fade-down" style={{ animationDelay: '0.1s', opacity: 0 }}>
+        <div className="hero-copy">
+          <p className="hero-kicker text-sand-200 text-[11px] tracking-ultra uppercase mb-6 animate-fade-down" style={{ animationDelay: '0.1s', opacity: 0 }}>
             {translate(language, 'newCollection')}
           </p>
-          <h1 className="font-serif text-sand-50 text-5xl sm:text-6xl lg:text-7xl leading-[1.05] tracking-wide font-light animate-fade-up" style={{ animationDelay: '0.25s', opacity: 0 }}>
+          <h1 className="hero-title font-serif text-sand-50 text-5xl sm:text-6xl lg:text-7xl leading-[1.05] tracking-wide font-light animate-fade-up" style={{ animationDelay: '0.25s', opacity: 0 }}>
             {translate(language, 'heroTitle').split('|')[0]}
             <br />
             <em className="text-blush-200">{translate(language, 'heroTitle').split('|')[1]}</em>
           </h1>
-          <p className="mt-7 text-sand-100 text-base lg:text-lg font-light leading-relaxed max-w-md animate-fade-up" style={{ animationDelay: '0.45s', opacity: 0 }}>
+          <p className="hero-description mt-7 text-sand-100 text-base lg:text-lg font-light leading-relaxed max-w-md animate-fade-up" style={{ animationDelay: '0.45s', opacity: 0 }}>
             {translate(language, 'heroBody')}
           </p>
           <div className="hero-actions mt-8 animate-fade-up sm:mt-10" style={{ animationDelay: '0.65s', opacity: 0 }}>

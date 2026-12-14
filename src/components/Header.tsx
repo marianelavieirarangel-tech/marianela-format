@@ -116,8 +116,8 @@ export default function Header({
   return (
     <>
       {/* Announcement bar */}
-      <div className="fixed left-0 right-0 top-0 z-[1100] bg-ink-900 text-sand-100 overflow-hidden">
-        <div className={`whitespace-nowrap py-2.5 text-[8px] tracking-wider uppercase font-light text-center sm:text-[11px] sm:tracking-widest ${
+      <div className="site-announcement fixed inset-x-0 top-0 z-[1100] flex items-center justify-center overflow-hidden bg-ink-900 px-3 text-sand-100">
+        <div className={`site-announcement-message text-center font-normal uppercase leading-tight tracking-wider ${
           isVisible ? 'fade-in' : 'fade-out'
         }`}>
           {announcementMessages[currentMessageIndex]}
@@ -126,15 +126,15 @@ export default function Header({
 
       {/* Main header */}
       <header
-        className={`${
+        className={`site-header fixed inset-x-0 z-[1000] ${
           isHome && !scrolled
-            ? 'fixed left-0 right-0 top-[37px] bg-transparent text-sand-50 shadow-none'
-            : 'fixed left-0 right-0 top-[37px] bg-white shadow-[0_1px_0_0_rgba(26,22,17,0.08)] text-ink-800'
-        } z-[1000] transition-[background-color,color,box-shadow,backdrop-filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[background-color,box-shadow,backdrop-filter]`}
+            ? 'site-header-transparent text-sand-50'
+            : 'bg-white shadow-[0_1px_0_0_rgba(26,22,17,0.08)] text-ink-800'
+        } transition-[background-color,color,box-shadow,backdrop-filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[background-color,box-shadow,backdrop-filter]`}
       >
-          <div className="relative flex h-[72px] items-center lg:h-[84px]">
+          <div className="site-header-row relative flex items-center">
             {/* Left nav (desktop) */}
-            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex">
+            <nav className="site-header-desktop absolute left-1/2 -translate-x-1/2 items-center gap-6">
               <button
                 onClick={goToCollection}
                 className="text-[11px] uppercase tracking-widest text-current hover:text-blush-300 link-underline"
@@ -209,7 +209,7 @@ export default function Header({
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileOpen(true)}
-              className={`lg:hidden absolute left-4 z-20 flex h-10 w-10 items-center justify-center transition-colors ${
+              className={`site-menu-toggle site-header-control absolute z-20 transition-colors ${
                 isHome && !scrolled
                   ? 'text-sand-50 hover:text-blush-300'
                   : 'text-ink-800 hover:text-blush-500'
@@ -222,19 +222,19 @@ export default function Header({
             {/* Logo */}
             <button
               onClick={handleLogoClick}
-              className="relative z-10 mx-auto flex items-center justify-center lg:absolute lg:left-6 lg:mx-0"
+              className="site-brand absolute z-10 flex items-center justify-center"
               aria-label="Marianela Vieira inicio"
               type="button"
             >
               <img
                 src={logo}
                 alt="Marianela Vieira logo"
-                className={`h-[82px] w-auto max-w-[250px] object-contain sm:h-[90px] sm:max-w-[270px] lg:h-24 lg:max-w-[420px] ${isHome && !scrolled ? 'brightness-0 invert' : ''}`}
+                className={`pointer-events-none w-auto max-w-none object-contain ${isHome && !scrolled ? 'brightness-0 invert' : ''}`}
               />
             </button>
 
             {/* Right nav (desktop) */}
-            <div className="ml-auto hidden items-center gap-4 pr-10 lg:flex lg:gap-5 lg:pr-12 xl:pr-14">
+            <div className="site-header-desktop ml-auto items-center gap-5 pr-12 xl:pr-14">
               <div className="flex items-center gap-4 lg:gap-5">
                 <div
                   ref={languageMenuRef}
@@ -369,11 +369,11 @@ export default function Header({
             </div>
 
             {/* Mobile icons */}
-            <div className="lg:hidden absolute right-4 top-1/2 z-20 flex -translate-y-1/2 items-center gap-3">
+            <div className="site-header-mobile-actions absolute top-1/2 z-20 -translate-y-1/2 items-center">
               <button
                 type="button"
                 onClick={() => setLanguageMenuOpen((open) => !open)}
-                className={`transition-colors ${
+                className={`site-header-control transition-colors ${
                   isHome && !scrolled
                     ? 'text-sand-50 hover:text-blush-300'
                     : 'text-ink-800 hover:text-blush-500'
@@ -384,7 +384,7 @@ export default function Header({
               </button>
               <button
                 onClick={onOpenSearch}
-                className={`transition-colors ${
+                className={`site-header-control transition-colors ${
                   isHome && !scrolled
                     ? 'text-sand-50 hover:text-blush-300'
                     : 'text-ink-800 hover:text-blush-500'
@@ -395,7 +395,7 @@ export default function Header({
               </button>
               <button
                 onClick={onOpenCart}
-                className={`relative transition-colors ${
+                className={`site-header-control relative transition-colors ${
                   isHome && !scrolled
                     ? 'text-sand-50 hover:text-blush-300'
                     : 'text-ink-800 hover:text-blush-500'
@@ -404,14 +404,14 @@ export default function Header({
               >
                 <ShoppingBag size={19} strokeWidth={1.5} />
                 {cartCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-blush-500 text-sand-50 text-[9px] font-medium w-4 h-4 rounded-full flex items-center justify-center">
+                  <span className="site-bag-count absolute flex items-center justify-center rounded-full bg-blush-500 font-medium text-sand-50">
                     {cartCount}
                   </span>
                 )}
               </button>
             </div>
             {languageMenuOpen && (
-              <div ref={mobileLanguageMenuRef} className="lg:hidden absolute right-4 top-[calc(100%+8px)] z-50 w-[180px] rounded-2xl border border-ink-100 bg-white/95 p-1.5 shadow-[0_18px_40px_rgba(22,18,15,0.12)] backdrop-blur-md">
+              <div ref={mobileLanguageMenuRef} className="site-language-menu absolute top-[calc(100%+8px)] z-50 rounded-2xl border border-ink-100 bg-white/95 p-1.5 shadow-[0_18px_40px_rgba(22,18,15,0.12)] backdrop-blur-md">
                 {languageOptions.map((option) => (
                   <button
                     key={option}
@@ -434,7 +434,7 @@ export default function Header({
 
       {/* Mobile drawer */}
       <div
-        className={`fixed inset-0 z-[1200] lg:hidden transition-all duration-500 ${
+        className={`site-mobile-drawer fixed inset-0 z-[1200] transition-all duration-500 ${
           mobileOpen ? 'visible' : 'invisible'
         }`}
       >
@@ -445,13 +445,13 @@ export default function Header({
           onClick={() => setMobileOpen(false)}
         />
         <div
-          className={`absolute left-0 top-0 h-full w-[78%] max-w-sm bg-white shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          className={`site-mobile-drawer-panel absolute left-0 top-0 h-full w-[78%] overflow-y-auto bg-white shadow-2xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             mobileOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
           <div className="flex items-center justify-between px-6 h-20 border-b border-ink-100">
             <span className="font-serif text-xl tracking-widest">MENU</span>
-            <button onClick={() => setMobileOpen(false)} aria-label="Cerrar menú">
+            <button onClick={() => setMobileOpen(false)} className="site-header-control" aria-label="Cerrar menú">
               <X size={22} strokeWidth={1.5} className="text-ink-800" />
             </button>
           </div>

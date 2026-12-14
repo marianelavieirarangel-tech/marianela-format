@@ -370,8 +370,8 @@ export default function App({ initialProducts, partialCatalog = false }: { initi
         location.pathname === '/' || location.pathname === '/pages/viajes-grupales' || location.pathname === '/collections/coleccion-2026'
           ? 'pt-0'
           : location.pathname.startsWith('/product/')
-            ? 'pt-[109px] lg:pt-[121px]'
-            : 'pt-[128px] lg:pt-[140px]'
+            ? 'pt-[var(--site-header-height)]'
+            : 'pt-[calc(var(--site-header-height)+19px)]'
       }`}>
         <div
           key={location.pathname}
