@@ -72,12 +72,12 @@ export default function Hero({ language = 'es' }: { language?: LanguageCode }) {
           <p className="mt-7 text-sand-100 text-base lg:text-lg font-light leading-relaxed max-w-md animate-fade-up" style={{ animationDelay: '0.45s', opacity: 0 }}>
             {translate(language, 'heroBody')}
           </p>
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 animate-fade-up" style={{ animationDelay: '0.65s', opacity: 0 }}>
-            <a href="/collections/coleccion-2026" className="group inline-flex items-center justify-center gap-3 px-10 py-4 bg-sand-50 text-ink-900 text-xs uppercase tracking-widest transition-all duration-500 hover:bg-blush-200 hover:tracking-ultra">
+          <div className="hero-actions mt-8 animate-fade-up sm:mt-10" style={{ animationDelay: '0.65s', opacity: 0 }}>
+            <a href="/collections/coleccion-2026" className="hero-action group gap-3 bg-sand-50 text-ink-900 transition-colors duration-300 hover:bg-blush-200 sm:hover:tracking-ultra">
               {translate(language, 'discoverCollection')}
-              <ArrowRight size={15} strokeWidth={1.5} className="transition-transform duration-500 group-hover:translate-x-1" />
+              <ArrowRight size={15} strokeWidth={1.5} className="shrink-0 transition-transform duration-500 group-hover:translate-x-1" />
             </a>
-            <a href="#categorias" className="inline-flex items-center justify-center px-10 py-4 border border-sand-100/60 text-sand-50 text-xs uppercase tracking-widest transition-all duration-500 hover:bg-sand-50/10 hover:border-sand-50">
+            <a href="#categorias" className="hero-action hero-action-outline border border-sand-100/80 text-sand-50 transition-colors duration-300 sm:border-sand-100/60 hover:border-sand-50">
               {translate(language, 'exploreCategories')}
             </a>
           </div>

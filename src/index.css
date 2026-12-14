@@ -38,6 +38,37 @@
   .btn-outline {
     @apply inline-flex items-center justify-center px-10 py-4 border border-ink-800 text-ink-800 text-xs uppercase tracking-widest transition-all duration-500 hover:bg-ink-900 hover:text-sand-50 hover:tracking-ultra;
   }
+  .hero-actions {
+    @apply flex w-full max-w-[310px] flex-col gap-3 sm:max-w-none sm:flex-row sm:gap-4;
+  }
+  .hero-action {
+    @apply inline-flex min-h-[54px] items-center justify-center px-5 py-3 text-center text-sm font-medium uppercase tracking-[0.1em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-50 sm:min-h-0 sm:px-10 sm:py-4 sm:text-xs sm:font-light sm:tracking-widest;
+  }
+  .hero-action-outline {
+    @apply bg-ink-900/30 hover:bg-ink-900/40 sm:bg-transparent sm:hover:bg-sand-50/10;
+  }
+
+  /* A phone in desktop-site mode can report a wide layout while remaining touch-only. */
+  @media (min-width: 640px) and (max-width: 1100px) and (max-aspect-ratio: 2/3) and (pointer: coarse) {
+    .hero-actions {
+      max-width: 58vw;
+      flex-direction: column;
+    }
+    .hero-action {
+      min-height: clamp(54px, 11.2vw, 112px);
+      font-size: clamp(14px, 3.4vw, 34px);
+      line-height: 1.25;
+      letter-spacing: 0.08em;
+      font-weight: 500;
+    }
+    .hero-action svg {
+      width: clamp(15px, 2.6vw, 26px);
+      height: clamp(15px, 2.6vw, 26px);
+    }
+    .hero-action-outline {
+      @apply bg-ink-900/30;
+    }
+  }
   .link-underline {
     @apply relative inline-block transition-colors duration-300 after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-current after:transition-all after:duration-500 hover:after:w-full;
   }
