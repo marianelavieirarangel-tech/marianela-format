@@ -16,7 +16,7 @@ type Props = {
   onChange: (filters: CatalogFilters) => void;
 };
 
-const fieldClass = 'w-full rounded-sm border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700';
+const fieldClass = 'min-h-11 w-full rounded-sm border border-ink-200 bg-white px-3 py-2.5 text-sm text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700 lg:min-h-0';
 
 export default function CategoryFilters({ products, filters, currency, language, invalidPrice, open, onToggle, onChange }: Props) {
   const label = (text: string) => translateLabel(language, text);
@@ -28,10 +28,10 @@ export default function CategoryFilters({ products, filters, currency, language,
 
   return (
     <details open={open} onToggle={(event) => { if (event.currentTarget.open !== open) onToggle(event.currentTarget.open); }} className="group">
-      <summary className="flex min-h-11 w-[calc(50%-0.25rem)] cursor-pointer list-none items-center gap-2 rounded-sm border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-900 lg:w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 [&::-webkit-details-marker]:hidden">
-        <SlidersHorizontal size={15} aria-hidden="true" />
+      <summary className="flex min-h-12 w-[calc(54%-0.25rem)] cursor-pointer list-none items-center gap-1.5 rounded-sm border border-ink-200 bg-white px-2.5 py-1.5 text-[13px] font-medium leading-tight text-ink-900 lg:min-h-11 lg:w-full lg:gap-2 lg:px-3 lg:py-2 lg:text-xs lg:leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 [&::-webkit-details-marker]:hidden">
+        <SlidersHorizontal size={15} aria-hidden="true" className="shrink-0" />
         <span>{label('Filtros de producto')}{selected > 0 ? ` (${selected})` : ''}</span>
-        <ChevronDown size={15} aria-hidden="true" className="ml-auto transition-transform group-open:rotate-180" />
+        <ChevronDown size={15} aria-hidden="true" className="ml-auto shrink-0 transition-transform group-open:rotate-180" />
       </summary>
       <div className="mt-2 grid gap-4 rounded-sm border border-ink-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-1">
         {groups.map(({ field, legend, options }) => options.length > 0 && (
@@ -39,7 +39,7 @@ export default function CategoryFilters({ products, filters, currency, language,
             <legend className="mb-1 text-xs font-medium text-ink-900">{label(legend)}</legend>
             <div className="max-h-40 overflow-auto">
               {options.map(({ key, label: option }) => (
-                <label key={key} className="flex min-h-8 cursor-pointer items-center gap-2 break-words text-sm text-ink-800">
+                <label key={key} className="flex min-h-11 cursor-pointer items-center gap-2 break-words text-sm text-ink-800 lg:min-h-8">
                   <input
                     type="checkbox"
                     checked={filters[field].includes(key)}

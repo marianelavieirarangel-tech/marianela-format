@@ -117,13 +117,13 @@ export default function CategoryProducts({
             <button
               type="button"
               onClick={onBack}
-              className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] text-ink-600 hover:text-blush-400 transition-colors duration-200"
+              className="group inline-flex min-h-11 items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-ink-600 transition-colors duration-200 hover:text-blush-400 lg:min-h-0 lg:text-[10px] lg:tracking-[0.28em]"
             >
               <ArrowLeft size={14} strokeWidth={1.8} className="group-hover:-translate-x-1 transition-transform" />
               <span>{translateLabel(language, 'Volver')}</span>
             </button>
 
-            <h1 className={`mt-3 font-serif lg:mt-8 font-light tracking-wide leading-tight ${
+            <h1 className={`mt-1 font-serif lg:mt-8 font-light tracking-wide leading-tight ${
               isSaleSection
                 ? 'text-[2.6rem] text-[#c62828] lg:text-[3.3rem]'
                 : 'text-4xl text-ink-900 lg:text-[2.8rem]'
@@ -148,18 +148,18 @@ export default function CategoryProducts({
                   onToggle={(open) => updateSelection({ filtersOpen: open })}
                   onChange={(filters) => updateSelection({ filters })}
                 />
-                <label className="absolute right-0 top-0 w-[calc(50%-0.25rem)] lg:relative lg:mt-4 lg:block lg:w-full">
+                <label className="absolute right-0 top-0 w-[calc(46%-0.25rem)] lg:relative lg:mt-4 lg:block lg:w-full">
                   <span className="sr-only lg:not-sr-only lg:mb-2 lg:block lg:text-[10px] lg:uppercase lg:tracking-widest lg:text-ink-500">{translateLabel(language, 'Ordenar por')}</span>
                   <select
                     value={sortBy}
                     onChange={(event) => updateSelection({ sort: event.target.value as CatalogSelection['sort'] })}
-                    className="min-h-11 w-full appearance-none rounded-sm border border-ink-200 bg-white px-3 pr-7 text-xs font-medium text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700"
+                    className="min-h-12 w-full appearance-none rounded-sm border border-ink-200 bg-white px-3 pr-7 text-[13px] font-medium text-ink-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-700 lg:min-h-11 lg:text-xs"
                   >
                     <option value="featured">{translateLabel(language, 'Destacados')}</option>
                     <option value="price-asc">{translateLabel(language, 'Menor precio')}</option>
                     <option value="price-desc">{translateLabel(language, 'Mayor precio')}</option>
                   </select>
-                  <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3 text-[10px] text-ink-500">▾</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-3 text-[10px] text-ink-500 lg:bottom-3.5">▾</span>
                 </label>
               </div>
 
@@ -175,7 +175,7 @@ export default function CategoryProducts({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => updateSelection({ editorial: filter })}
-                        className={`min-h-9 rounded-sm border px-2.5 py-1.5 text-[10px] font-medium tracking-wide transition-colors lg:px-3 lg:text-xs ${
+                        className={`min-h-11 min-w-max flex-1 whitespace-nowrap rounded-sm border px-2.5 py-1.5 text-xs font-medium tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-700 lg:min-h-9 lg:flex-none lg:px-3 ${
                           isSelected
                             ? isSaleFilter
                               ? 'bg-[#c62828] text-white border-[#c62828] shadow-[0_6px_16px_rgba(198,40,40,0.2)]'
@@ -196,7 +196,7 @@ export default function CategoryProducts({
               <p role="status" className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-500">
                 {filtered.length} {translateLabel(language, filtered.length === 1 ? 'Producto' : 'Productos')}
               </p>
-              {hasFilters && <button type="button" onClick={clearFilters} className="min-h-8 text-xs text-ink-800 underline underline-offset-4">{clearLabel}</button>}
+              {hasFilters && <button type="button" onClick={clearFilters} className="min-h-11 px-1 text-sm text-ink-800 underline underline-offset-4 lg:min-h-8 lg:px-0 lg:text-xs">{clearLabel}</button>}
             </div>
           </aside>}
 
