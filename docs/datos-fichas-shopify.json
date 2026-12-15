@@ -1,0 +1,222 @@
+{
+  "metafieldDefinitions": [
+    {
+      "namespace": "custom",
+      "key": "fabric",
+      "name": "Tejido",
+      "type": "single_line_text_field",
+      "storefront": "PUBLIC_READ"
+    },
+    {
+      "namespace": "custom",
+      "key": "material",
+      "name": "Composición del tejido principal",
+      "type": "single_line_text_field",
+      "storefront": "PUBLIC_READ"
+    },
+    {
+      "namespace": "custom",
+      "key": "lining",
+      "name": "Forro",
+      "type": "single_line_text_field",
+      "storefront": "PUBLIC_READ"
+    }
+  ],
+  "products": [
+    {
+      "handle": "bikini-triangulo-negro",
+      "productId": "gid://shopify/Product/8982365798578",
+      "fields": [
+        {
+          "key": "fabric",
+          "value": "Lycra brasileña"
+        },
+        {
+          "key": "material",
+          "value": "85 % poliamida y 15 % elastano"
+        },
+        {
+          "key": "lining",
+          "value": "Completamente forrado con forro brasileño"
+        }
+      ],
+      "description": {
+        "expectedHtml": "<ul>\n<li>\n<p><b>Diseño:</b> Confeccionado en exclusiva lycra brasilera de alta calidad con protección UV.</p>\n</li>\n<li>\n<p><b>Material:</b> Acabado en licra brasilera para un ajuste impecable.</p>\n</li>\n<li>\n<p><b>Funcionalidad:</b> Incluye acolchado interno extraíble.</p>\n</li>\n</ul>",
+        "proposedHtml": "<ul>\n<li>\n<p><b>Diseño:</b> Confeccionado en exclusiva lycra brasilera de alta calidad.</p>\n</li>\n<li>\n<p><b>Material:</b> Acabado en licra brasilera para un ajuste impecable.</p>\n</li>\n<li>\n<p><b>Funcionalidad:</b> Incluye acolchado interno extraíble.</p>\n</li>\n</ul>"
+      },
+      "media": [
+        {
+          "mediaId": "gid://shopify/MediaImage/47613669802162",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1797030917140.png?v=1797030943",
+          "alt": "Bikini Triángulo blanco con ribetes negros y lazos laterales, visto de frente en la playa."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/47615218450610",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1797036598585.png?v=1797038172",
+          "alt": "Bikini Triángulo negro con ribetes blancos, top de triángulo y parte inferior con lazos."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/47615228870834",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1797036851972.png?v=1797038284",
+          "alt": "Bikini Triángulo negro con ribetes blancos, vista de cuerpo entero en la playa."
+        }
+      ]
+    },
+    {
+      "handle": "vestido-hilo-algodon-100",
+      "productId": "gid://shopify/Product/9017687015602",
+      "media": [
+        {
+          "mediaId": "gid://shopify/MediaImage/36476260614322",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/thenewblack-a8b85a31-fe52-48b2-ae55-c112a99d3bfe.jpg?v=1789603692",
+          "alt": "Vestido largo de playa en tono crudo, visto de cuerpo entero."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36476262252722",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/9e7e7e26-beaf-4d3e-a8ca-d36e585a8396.jpg?v=1789603816",
+          "alt": "Vestido de playa en tono crudo, con cuello alto y lazo en la cintura."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36476268806322",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/20260912_164817_1.jpg?v=1789604153",
+          "alt": "Acercamiento a la textura del tejido y al detalle anudado del vestido."
+        }
+      ]
+    },
+    {
+      "handle": "bikini-aurora-lila",
+      "productId": "gid://shopify/Product/9023103959218",
+      "fields": [
+        {
+          "key": "fabric",
+          "value": "Lycra brasileña"
+        },
+        {
+          "key": "material",
+          "value": "85 % poliamida y 15 % elastano"
+        },
+        {
+          "key": "lining",
+          "value": "Completamente forrado con forro brasileño"
+        }
+      ],
+      "media": [
+        {
+          "mediaId": "gid://shopify/MediaImage/36540927803570",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789943843944.png?v=1790029285",
+          "alt": "Bikini Aurora con estampado floral multicolor, visto de frente en la playa."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36540923052210",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789940170886_e6122f71-4daa-46f2-8ddc-dd8969498896.png?v=1790029153",
+          "alt": "Bikini Aurora Lavanda de dos piezas, con top fruncido y tirantes finos."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36540923740338",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789941561215.png?v=1790029171",
+          "alt": "Bikini Aurora Gaia, con top de tirantes finos y fruncido central."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36540924526770",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789941521052.png?v=1790029189",
+          "alt": "Bikini Aurora Sirena, vista del top fruncido y la parte inferior."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36540925608114",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789941547266.png?v=1790029213",
+          "alt": "Bikini Aurora Atol, conjunto de dos piezas con top fruncido."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36541094133938",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/thenewblack-c896a968-e8cc-41c0-8673-912bf2ed373e.jpg?v=1790032710",
+          "alt": "Bikini Aurora rosa intenso, vista de frente sobre fondo claro."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36541150068914",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1790035163474.png?v=1790035814",
+          "alt": "Bikini Aurora Euforia, con fruncido central y tirantes finos."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36541149806770",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/thenewblack-c896a968-e8cc-41c0-8673-912bf2ed373e_a31fffb0-680f-4357-a601-244d5afce43e.jpg?v=1790035796",
+          "alt": "Bikini Aurora Rosa Choque, vista del top y la parte inferior."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36541154099378",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1790036000455.png?v=1790036015",
+          "alt": "Bikini Aurora Magenta de dos piezas, con fruncido central."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/36540927508658",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/fashn-export-1789942774593_dc751f09-bc3f-454f-a0c5-b3e9ce97e95c.png?v=1790029271",
+          "alt": "Bikini Aurora Jardín de Romero, conjunto con estampado floral multicolor."
+        }
+      ]
+    },
+    {
+      "handle": "traje-de-bano-luna",
+      "productId": "gid://shopify/Product/10320001466546",
+      "fields": [
+        {
+          "key": "fabric",
+          "value": "Lycra brasileña"
+        },
+        {
+          "key": "material",
+          "value": "85 % poliamida y 15 % elastano"
+        },
+        {
+          "key": "lining",
+          "value": "Completamente forrado con forro brasileño"
+        }
+      ],
+      "media": [
+        {
+          "mediaId": "gid://shopify/MediaImage/46176213827762",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/ChatGPT_Image_23_sept_2026_15_16_01.png?v=1790194903",
+          "alt": "Traje de baño Luna lila, con lazo frontal y abertura en la cintura, junto a la piscina."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46176820068530",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/222cdc5f-0f10-4d60-98e7-4106c94a2e80.png?v=1790211290",
+          "alt": "Traje de baño Luna Lavanda, vista frontal con lazo y abertura en la cintura."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46176839762098",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/5fa17874-4189-4aa8-a06b-ebdfe491b071.png?v=1790211828",
+          "alt": "Detalle del lazo frontal y de la abertura del traje de baño Luna lila."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46176220184754",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/ea0075a7-1cf6-4784-838c-0536d1ae2687.png?v=1790194952",
+          "alt": "Traje de baño Luna lila, vista posterior junto a la piscina."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46176842678450",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/425da61b-4c9c-4226-8650-d6cfad223a81.png?v=1790212167",
+          "alt": "Traje de baño Luna Lavanda, vista de la espalda escotada."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46176804307122",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/ChatGPT_Image_23_sept_2026_19_35_19.png?v=1790210130",
+          "alt": "Traje de baño Luna lila, vista posterior de tres cuartos."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46209616543922",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/6adcf4f8-e195-4ccf-bd63-b696a22988ec.png?v=1790365066",
+          "alt": "Traje de baño Luna Atol, vista frontal con lazo y abertura en la cintura."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46210018934962",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/Imagen_de_ChatGPT_25_sept_2026_18_36_27.png?v=1790379421",
+          "alt": "Traje de baño Luna Gaia con lazo frontal, visto junto al mar."
+        },
+        {
+          "mediaId": "gid://shopify/MediaImage/46215034503346",
+          "imageUrl": "https://cdn.shopify.com/s/files/1/0785/3808/0434/files/e1a776ff-5612-4a6c-a9c6-b6ce82a27a5e.png?v=1790436030",
+          "alt": "Traje de baño Luna Magenta con lazo frontal, visto junto a la piscina."
+        }
+      ]
+    }
+  ]
+}
